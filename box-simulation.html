@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>The Box Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #eceee9;
+        --panel: #f7f8f4;
+        --panel-2: #e2e6dd;
+        --ink: #17201b;
+        --ink-soft: #47534b;
+        --line: #c3cbc0;
+        --teal: #0e7c66;
+        --teal-soft: #d3e9e1;
+        --amber: #b97a0c;
+        --amber-soft: #f3e3c2;
+        --red: #bc3a24;
+        --red-soft: #f6d9d2;
+        --box-bg: #131a16;
+        --box-grid: #263129;
+        --shadow: 0 1px 2px rgba(23,32,27,.08), 0 8px 24px rgba(23,32,27,.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d120f;
+          --panel: #161d19;
+          --panel-2: #1e2822;
+          --ink: #e6ece7;
+          --ink-soft: #9fb0a4;
+          --line: #2e3b33;
+          --teal: #3ec39f;
+          --teal-soft: #173b31;
+          --amber: #e0a83e;
+          --amber-soft: #3d2f10;
+          --red: #e0684e;
+          --red-soft: #40201a;
+          --box-bg: #0a0e0b;
+          --box-grid: #1d2921;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      /* ---------- Header ---------- */
+      header { padding: 10px 0 18px; border-bottom: 2px solid var(--ink); margin-bottom: 20px; }
+      header h1 {
+        margin: 0;
+        font-size: clamp(30px, 5.4vw, 52px);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+      }
+      header h1 .thin { font-weight: 400; color: var(--ink-soft); }
+      header p.lede {
+        margin: 10px 0 0;
+        max-width: 68ch;
+        font-size: 16px;
+        color: var(--ink-soft);
+      }
+      header p.lede strong { color: var(--ink); }
+
+      /* ---------- Stat strip ---------- */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        margin-bottom: 16px;
+      }
+      .stat:last-child { grid-column: span 2; }
+      @media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } .stat:last-child { grid-column: auto; } }
+      .stat { background: var(--panel); padding: 10px 14px 12px; }
+      .stat .k {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      .stat .v {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      .stat .v small { font-size: 12px; color: var(--ink-soft); font-weight: 400; }
+
+      /* ---------- Main layout ---------- */
+      .layout { display: grid; gap: 16px; grid-template-columns: 1fr; }
+      @media (min-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr) 348px; } }
+
+      .boxcard {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        padding: 12px;
+      }
+      .boxhead {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between;
+        padding: 2px 2px 10px;
+      }
+      .boxhead .t { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+      .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-soft); font-family: "IBM Plex Mono", monospace; }
+      .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: baseline; }
+      .legend .l-pellet::before { background: var(--amber); }
+      .legend .l-trust::before { background: var(--teal); border-radius: 2px; }
+      .legend .l-distrust::before { background: var(--red); border-radius: 2px; }
+      .canvas-wrap { position: relative; background: var(--box-bg); }
+      canvas#box { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; touch-action: manipulation; cursor: crosshair; }
+      .boxhint { padding: 9px 2px 0; font-size: 12.5px; color: var(--ink-soft); }
+
+      /* ---------- Side panel ---------- */
+      .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        padding: 14px;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px; font-weight: 600;
+        letter-spacing: .1em; text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      button {
+        font-family: "IBM Plex Sans", system-ui, sans-serif;
+        font-size: 14px; font-weight: 600;
+        min-height: 40px; padding: 8px 16px;
+        border: 1px solid var(--ink);
+        background: var(--panel);
+        color: var(--ink);
+        cursor: pointer;
+        border-radius: 4px;
+      }
+      button.primary { background: var(--ink); color: var(--panel); }
+      button:active { transform: translateY(1px); }
+      button:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+      .seg { display: flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
+      .seg button { border: 0; border-radius: 0; flex: 1; padding: 8px 6px; font-size: 13px; background: var(--panel); }
+      .seg button + button { border-left: 1px solid var(--ink); }
+      .seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+      .ctl { margin-bottom: 13px; }
+      .ctl:last-child { margin-bottom: 0; }
+      .ctl label, .ctl .lab {
+        display: flex; justify-content: space-between; align-items: baseline;
+        font-size: 13px; font-weight: 600; margin-bottom: 5px;
+      }
+      .ctl label output, .ctl .lab output { font-family: "IBM Plex Mono", monospace; font-weight: 500; color: var(--ink-soft); }
+      .ctl .note { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
+      input[type="range"] { width: 100%; min-height: 36px; accent-color: var(--teal); margin: 0; }
+      .seedrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+      .seedrow label { font-size: 13px; font-weight: 600; }
+      input[type="number"] {
+        width: 110px; min-height: 40px; padding: 8px 10px;
+        border: 1px solid var(--ink); border-radius: 4px;
+        background: var(--panel); color: var(--ink);
+        font-family: "IBM Plex Mono", monospace; font-size: 14px;
+      }
+
+      /* Inspector */
+      .insp-name { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; }
+      .insp-name .dot { width: 16px; height: 16px; border-radius: 50%; flex: none; border: 2px solid var(--ink); }
+      .insp-name .nm { font-size: 19px; font-weight: 700; }
+      .insp-name .en { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--ink-soft); }
+      .thought {
+        font-size: 13.5px; font-style: italic; color: var(--ink-soft);
+        border-left: 3px solid var(--amber);
+        padding: 4px 0 4px 10px; margin: 8px 0 12px;
+      }
+      .traits { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12.5px; margin-bottom: 12px; }
+      .traits .tr { display: flex; justify-content: space-between; gap: 8px; }
+      .traits .tr b { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+      .beliefs { display: flex; flex-direction: column; gap: 5px; }
+      .beliefs .brow { display: grid; grid-template-columns: 52px 1fr 40px; align-items: center; gap: 8px; font-size: 12.5px; }
+      .beliefs .brow .bn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .beliefs .brow .bv { font-family: "IBM Plex Mono", monospace; text-align: right; color: var(--ink-soft); }
+      .bar { height: 8px; background: var(--panel-2); position: relative; border-radius: 2px; overflow: hidden; }
+      .bar i { position: absolute; inset: 0 auto 0 0; display: block; }
+      .bar .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ink-soft); opacity: .5; }
+      .empty-note { font-size: 13px; color: var(--ink-soft); }
+
+      /* Log */
+      .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+      .log li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; }
+      .log .lt { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-soft); padding-top: 2px; }
+      .log li.deceive { color: var(--red); }
+      .log li.coop { color: var(--teal); }
+      @media (prefers-color-scheme: dark) { .log li.coop { color: var(--teal); } }
+
+      /* Chart */
+      canvas#chart { display: block; width: 100%; height: 74px; }
+      .chart-legend { display: flex; gap: 14px; font-size: 12px; font-family: "IBM Plex Mono", monospace; color: var(--ink-soft); margin-top: 6px; }
+      .chart-legend b { font-weight: 600; }
+      .cl-teal { color: var(--teal); } .cl-amber { color: var(--amber); }
+
+      /* Leaderboard */
+      .leaders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+      .leaders li { display: flex; align-items: center; gap: 8px; }
+      .leaders button {
+        all: unset; box-sizing: border-box;
+        display: flex; align-items: center; gap: 8px; width: 100%;
+        min-height: 36px; padding: 4px 6px; cursor: pointer; font-size: 13.5px; border-radius: 4px;
+      }
+      .leaders button:hover { background: var(--panel-2); }
+      .leaders button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+      .leaders .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+      .leaders .en { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-soft); }
+
+      /* ---------- Explainer ---------- */
+      .explain { margin-top: 28px; }
+      .explain > h2 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+      .explain > p { color: var(--ink-soft); max-width: 70ch; margin: 0 0 18px; }
+      .levels { display: grid; gap: 14px; grid-template-columns: 1fr; margin-bottom: 22px; }
+      @media (min-width: 860px) { .levels { grid-template-columns: repeat(3, 1fr); } }
+      .level { background: var(--panel); border: 1px solid var(--line); padding: 16px; box-shadow: var(--shadow); }
+      .level .lv {
+        font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .1em;
+        text-transform: uppercase; color: var(--teal); font-weight: 600;
+      }
+      .level h3 { margin: 5px 0 7px; font-size: 17px; }
+      .level p { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+      .level p code, .math p code { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink); }
+      .mathgrid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+      @media (min-width: 860px) { .mathgrid { grid-template-columns: 1.2fr 1fr; } }
+      @media (min-width: 860px) { .levels.methods { grid-template-columns: repeat(2, 1fr); } }
+      .explain h2.sub { font-size: 21px; margin: 30px 0 4px; letter-spacing: -0.01em; }
+      .honest-note {
+        font-size: 13.5px; color: var(--ink-soft); max-width: 75ch;
+        border-left: 3px solid var(--amber); padding: 4px 0 4px 12px; margin: 4px 0 0;
+      }
+      .honest-note strong { color: var(--ink); }
+      .math { background: var(--panel); border: 1px solid var(--line); padding: 16px; box-shadow: var(--shadow); }
+      .math h3 { margin: 0 0 8px; font-size: 16px; }
+      .math p { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-soft); }
+      .math p:last-child { margin-bottom: 0; }
+      .formula {
+        font-family: "IBM Plex Mono", monospace; font-size: 13.5px;
+        background: var(--panel-2); padding: 12px 14px; margin: 10px 0;
+        overflow-x: auto; white-space: nowrap; color: var(--ink);
+      }
+      table.payoff { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 6px; }
+      table.payoff th, table.payoff td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+      table.payoff th { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; letter-spacing: .04em; background: var(--panel-2); font-weight: 600; }
+      table.payoff td.num { font-family: "IBM Plex Mono", monospace; }
+      footer { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-soft); max-width: 75ch; }
+
+      /* ===== Upgrade layer: polish, hierarchy, touch, tabs ===== */
+      :root {
+        --radius: 12px;
+        --lv0: #8a968e;
+        --lv1: var(--teal);
+        --lv2: var(--amber);
+        --accent: var(--teal);
+      }
+      body[data-tom="0"] { --accent: var(--lv0); }
+      body[data-tom="1"] { --accent: var(--lv1); }
+      body[data-tom="2"] { --accent: var(--lv2); }
+      .wrap { padding-top: 14px; }
+      header { border-bottom: 0; margin-bottom: 12px; padding-bottom: 6px; }
+      header h1 { font-size: clamp(28px, 4.6vw, 44px); }
+      header h1 .thin { display: block; font-size: .52em; margin-top: 4px; letter-spacing: 0; }
+      /* Stat cards */
+      .stats { gap: 10px; background: transparent; border: 0; margin-bottom: 14px; }
+      @media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+      @media (min-width: 1080px) { .stats { grid-template-columns: repeat(7, 1fr); } .stat:last-child { grid-column: auto; } }
+      .stat { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px 11px; border-top: 3px solid var(--accent); }
+      .stat .v { font-size: 22px; }
+      /* Shortcut / level bar */
+      .quickbar {
+        display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 9px 14px; margin-bottom: 14px;
+        font-size: 12.5px; color: var(--ink-soft);
+      }
+      .quickbar .qb-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+      .quickbar .qb-lab { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; }
+      kbd {
+        font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink);
+        background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px;
+        border-radius: 5px; padding: 1px 6px;
+      }
+      .lvchip { display: inline-flex; align-items: center; gap: 6px; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; }
+      .lvchip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+      .lvchip.on { color: var(--ink); font-weight: 600; }
+      /* Cards & canvas frame */
+      .boxcard, .card, .level, .math { border-radius: var(--radius); }
+      .boxcard { padding: 14px; }
+      .canvas-wrap { border-radius: 8px; overflow: hidden; outline: 1px solid var(--line); box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.22); }
+      canvas#box { cursor: pointer; }
+      /* Bigger touch targets */
+      button { min-height: 44px; border-radius: 8px; }
+      .seg { border-radius: 8px; }
+      .seg button { min-height: 44px; }
+      .leaders button { min-height: 44px; }
+      input[type="range"] { min-height: 44px; }
+      input[type="number"] { min-height: 44px; border-radius: 8px; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #10150f; }
+      @media (prefers-color-scheme: dark) { button.primary { color: #0b0f0c; } }
+      .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #10150f; font-weight: 700; }
+      /* Control groups */
+      .ctl { padding: 10px 0 12px; border-bottom: 1px dashed var(--line); }
+      .ctl:last-child { border-bottom: 0; }
+      .group-lab {
+        font-family: "IBM Plex Mono", monospace; font-size: 10.5px; letter-spacing: .1em;
+        text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 4px 0 2px;
+      }
+      /* Side-panel tabs */
+      .side-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+      .side-tabs button {
+        flex: 1 1 auto; min-height: 44px; padding: 8px 10px; font-size: 13px;
+        border-radius: 8px 8px 0 0; border-bottom: 0; background: var(--panel-2); color: var(--ink-soft);
+      }
+      .side-tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: inset 0 3px 0 var(--accent); }
+      .side .card.tabbed { border-radius: 0 0 var(--radius) var(--radius); }
+      .side .card.tab-hidden { display: none; }
+      @media (min-width: 981px) {
+        .side .card.tab-hidden { display: block; }
+        .side-tabs { display: none; }
+        .side .card.tabbed { border-radius: var(--radius); }
+      }
+      .thought { border-left-color: var(--accent); border-radius: 0 6px 6px 0; background: var(--panel-2); padding: 8px 10px; }
+      .bar { height: 9px; border-radius: 99px; }
+      .bar i { border-radius: 99px; }
+      .level .lv { color: var(--accent); }
+      .explain .level:nth-child(1) .lv { color: var(--lv0); }
+      .explain .level:nth-child(2) .lv { color: var(--lv1); }
+      .explain .level:nth-child(3) .lv { color: var(--lv2); }
+      .log li { padding: 6px 8px; border-radius: 6px; background: var(--panel-2); }
+      @media (max-width: 560px) {
+        .wrap { padding: 12px 10px 36px; }
+        .boxcard { padding: 10px; }
+        .quickbar { gap: 6px 12px; }
+      }
+      /* Narrow viewports: arena first — canvas directly under the intro,
+         stat strip and quickbar move below the box */
+      @media (max-width: 980px) {
+        .wrap { display: flex; flex-direction: column; }
+        .wrap > * { min-width: 0; }
+        header { order: 0; }
+        .layout { order: 1; }
+        .stats { order: 2; margin-top: 14px; }
+        .quickbar { order: 3; }
+        .explain { order: 4; }
+        footer { order: 5; }
+        /* Let explainer cards shrink so their nowrap formulas scroll
+           inside the card instead of widening the page */
+        .levels > *, .mathgrid > * { min-width: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>The Box <span class="thin">— agents that model each other</span></h1>
+        <p class="lede">
+          A sealed arena of mathematical agents. None of them can see another's true nature —
+          each one carries a <strong>probability distribution over what the others intend</strong>,
+          updates it with Bayes' rule after every encounter, and (at the deepest setting) models
+          <strong>what the others believe about it</strong>. Cooperation, suspicion, and deception
+          are not scripted. They fall out of the arithmetic. Click any agent to read its mind.
+        </p>
+      </header>
+
+      <div class="stats" role="region" aria-label="Live simulation statistics">
+        <div class="stat"><div class="k">Tick</div><div class="v" id="st-tick">0</div></div>
+        <div class="stat"><div class="k">Encounters</div><div class="v" id="st-enc">0</div></div>
+        <div class="stat"><div class="k">Cooperation rate</div><div class="v" id="st-coop">—</div></div>
+        <div class="stat"><div class="k">Deceptions</div><div class="v" id="st-dec">0</div></div>
+        <div class="stat"><div class="k">Mean belief error</div><div class="v" id="st-err">—</div></div>
+        <div class="stat"><div class="k">Arena coverage</div><div class="v" id="st-cov">0<small>%</small></div></div>
+        <div class="stat"><div class="k">Witnesses / false beliefs cut</div><div class="v" id="st-wit">0 / 0</div></div>
+      </div>
+
+      <div class="quickbar" aria-label="Keyboard shortcuts and awareness level">
+        <span class="qb-group"><span class="qb-lab">Keys</span>
+          <span><kbd>Space</kbd> pause / play</span>
+          <span><kbd>.</kbd> step</span>
+          <span><kbd>R</kbd> reset</span>
+        </span>
+        <span class="qb-group" aria-label="Awareness level colors">
+          <span class="qb-lab">Mind</span>
+          <span class="lvchip" data-lvchip="0"><i style="background:var(--lv0)"></i>L0 Reactive</span>
+          <span class="lvchip" data-lvchip="1"><i style="background:var(--lv1)"></i>L1 Models others</span>
+          <span class="lvchip" data-lvchip="2"><i style="background:var(--lv2)"></i>L2 Recursive</span>
+        </span>
+        <span class="qb-group"><span class="qb-lab">Tip</span><span>Hover or tap an agent to trace what it believes about its neighbours.</span></span>
+      </div>
+
+      <div class="layout">
+        <section class="boxcard" aria-label="Simulation arena">
+          <div class="boxhead">
+            <span class="t">The box · live</span>
+            <div class="legend" aria-hidden="true">
+              <span class="l-pellet">energy pellet</span>
+              <span class="l-trust">trust link</span>
+              <span class="l-distrust">distrust link</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="box" width="720" height="720" role="img"
+              aria-label="Simulation arena. Colored circles are agents moving inside a square box, eating energy pellets and interacting with each other. Lines between nearby agents show trust in green and distrust in red."></canvas>
+          </div>
+          <p class="boxhint">
+            Each orb's outer ring is its energy; the small nose shows where it's heading. A green pulse means it just
+            cooperated, red means it defected, and a split green/red pulse means its <em>signal</em> lied — a deception.
+            At Level 2 a soft halo shows reputation. Hover or select an agent to trace its belief links
+            (green = trust, red = suspicion, line weight = confidence) and its dashed amber witness-test target.
+          </p>
+        </section>
+
+        <div class="side">
+          <nav class="side-tabs" aria-label="Side panel sections" id="side-tabs">
+            <button type="button" data-tab="controls" aria-selected="true">Controls</button>
+            <button type="button" data-tab="inspector" aria-selected="false">Inspector</button>
+            <button type="button" data-tab="stats" aria-selected="false">Stats</button>
+            <button type="button" data-tab="log" aria-selected="false">Log</button>
+          </nav>
+          <section class="card tabbed" data-panel="controls" aria-label="Simulation controls">
+            <h2>Controls</h2>
+            <p class="group-lab">Run</p>
+            <div class="btnrow">
+              <button type="button" class="primary" id="btn-play">Pause</button>
+              <button type="button" id="btn-step">Step</button>
+              <button type="button" id="btn-reset">Reset box</button>
+            </div>
+            <p class="group-lab">Mind</p>
+            <div class="ctl">
+              <span class="lab" id="lab-tom">Theory-of-mind depth <output id="out-tom">Level 2</output></span>
+              <div class="seg" role="group" aria-labelledby="lab-tom">
+                <button type="button" data-tom="0" aria-pressed="false" title="Agents react only — no beliefs about anyone">0 · Reactive</button>
+                <button type="button" data-tom="1" aria-pressed="false" title="Agents keep a Bayesian belief about each other agent">1 · Models others</button>
+                <button type="button" data-tom="2" aria-pressed="true" title="Agents also track their own reputation — what others believe about them">2 · Recursive</button>
+              </div>
+              <p class="note">At level 2 an agent also tracks its own reputation — what it estimates each rival believes about <em>it</em> — and can spend or exploit that reputation.</p>
+            </div>
+            <div class="ctl">
+              <span class="lab" id="lab-dec">Deceptive signaling <output id="out-dec">Allowed</output></span>
+              <div class="seg" role="group" aria-labelledby="lab-dec">
+                <button type="button" data-dec="on" aria-pressed="true">Allowed</button>
+                <button type="button" data-dec="off" aria-pressed="false">Signals always honest</button>
+              </div>
+            </div>
+            <p class="group-lab">World</p>
+            <div class="ctl">
+              <span class="lab" id="lab-det">Run mode <output id="out-det">Random</output></span>
+              <div class="seg" role="group" aria-labelledby="lab-det">
+                <button type="button" data-det="off" aria-pressed="true">Random</button>
+                <button type="button" data-det="on" aria-pressed="false">Deterministic</button>
+              </div>
+              <div class="seedrow">
+                <label for="inp-seed">Seed</label>
+                <input type="number" id="inp-seed" value="42" step="1" />
+              </div>
+              <p class="note">Deterministic mode runs on a seeded generator — same seed, same box, replayed exactly. Pellet and spawn placement stop rolling dice: each placement is chosen to minimize an arena-coverage potential (the conditional-expectations trick). Switching modes resets the box.</p>
+            </div>
+            <div class="ctl">
+              <label for="rng-depth" title="Higher depth = agents jointly reason over more neighbours at once, at exponential cost">Reasoning budget — contraction depth <output id="out-depth">core ≤ 4 · 2^4 = 16 configs</output></label>
+              <input type="range" id="rng-depth" min="1" max="6" step="1" value="4" />
+              <p class="note" id="depth-note">Agents jointly infer beliefs by exact contraction over a core of at most this many neighbors. The reputation boundary stays exact; beliefs outside the core are compressed to a 0.1 grid.</p>
+            </div>
+            <div class="ctl">
+              <label for="rng-speed">Simulation speed <output id="out-speed">1.0×</output></label>
+              <input type="range" id="rng-speed" min="0.25" max="3" step="0.25" value="1" />
+            </div>
+            <div class="ctl">
+              <label for="rng-agents">Agents in the box <output id="out-agents">14</output></label>
+              <input type="range" id="rng-agents" min="6" max="22" step="1" value="14" />
+              <p class="note">Applies on reset. Dead agents are replaced by offspring of the current energy leader, with mutated traits — selection pressure is on.</p>
+            </div>
+            <div class="ctl">
+              <label for="rng-food">Pellet spawn rate <output id="out-food">Medium</output></label>
+              <input type="range" id="rng-food" min="0" max="2" step="1" value="1" />
+            </div>
+          </section>
+
+          <section class="card tabbed" data-panel="inspector" aria-label="Selected agent inspector">
+            <h2>Inside one mind</h2>
+            <div id="inspector"></div>
+          </section>
+
+          <section class="card tabbed" data-panel="stats" aria-label="Cooperation and belief accuracy over time">
+            <h2>Emergence, graphed</h2>
+            <canvas id="chart" width="640" height="148" role="img"
+              aria-label="Line chart: cooperation rate and belief accuracy over the last stretch of simulation time."></canvas>
+            <div class="chart-legend">
+              <span><b class="cl-teal">—</b> cooperation rate</span>
+              <span><b class="cl-amber">—</b> belief accuracy</span>
+            </div>
+          </section>
+
+          <section class="card tabbed" data-panel="stats" aria-label="Energy leaders">
+            <h2>Energy leaders</h2>
+            <ul class="leaders" id="leaders"></ul>
+          </section>
+
+          <section class="card tabbed" data-panel="log" aria-label="Event log">
+            <h2>What just happened</h2>
+            <ul class="log" id="log" aria-live="polite"></ul>
+          </section>
+        </div>
+      </div>
+
+      <section class="explain" aria-label="How the mathematics works">
+        <h2>The mathematics of being aware of others</h2>
+        <p>
+          "Aware of others" is not one thing. The box implements it as three nested levels of belief,
+          and the depth control above switches the whole population between them so you can watch the
+          behavior change.
+        </p>
+        <div class="levels">
+          <article class="level">
+            <div class="lv">Level 0</div>
+            <h3>Reacts to others</h3>
+            <p>An agent senses a neighbor and responds from its own fixed disposition only. It keeps no
+              record of who did what. Mathematically it is a function of the present state and nothing else —
+              awareness in the weakest sense, the kind a thermostat has.</p>
+          </article>
+          <article class="level">
+            <div class="lv">Level 1</div>
+            <h3>Models others</h3>
+            <p>Each agent keeps, for every other agent, a probability <code>P(cooperator)</code> and revises it
+              with Bayes' rule after each observed action. Decisions are then made against the
+              <em>model</em>, not the agent: cooperate with the probably-kind, guard against the probably-hostile.</p>
+          </article>
+          <article class="level">
+            <div class="lv">Level 2</div>
+            <h3>Models others modeling it</h3>
+            <p>The recursive step. Agent A also maintains <code>B<sub>A</sub>( B<sub>B</sub>( A is a cooperator ) )</code> —
+              its estimate of B's belief about A. That estimate is a reputation A can protect, repair, or
+              spend: a trusted deceiver defects precisely because it expects to be believed. Deception and
+              reputation management only exist at this level.</p>
+          </article>
+        </div>
+
+        <div class="mathgrid">
+          <article class="math">
+            <h3>The belief update (Bayes' rule)</h3>
+            <p>After watching agent B cooperate or defect, agent A revises its belief that B is a
+              cooperator type. Cooperators cooperate with probability 0.85; defector types still
+              cooperate 0.25 of the time (camouflage), which is what keeps the inference honest:</p>
+            <div class="formula">P(C | action) = P(action | C) · P(C) ⁄ [ P(action | C) · P(C) + P(action | D) · P(D) ]</div>
+            <p>Worked example: prior P(C) = 0.50, B cooperates →
+              0.85 × 0.50 ⁄ (0.85 × 0.50 + 0.25 × 0.50) = <strong>0.77</strong>.
+              One defection from the same prior drops it to <strong>0.17</strong>. Bad acts are more
+              informative than good ones — which is why trust in the box is slow to build and fast to lose,
+              exactly as the formula dictates.</p>
+            <p>The "mean belief error" stat above compares every agent's belief about every other against
+              that agent's true disposition. Watch it fall as the population learns — and spike when a
+              deceiver is camouflaging well.</p>
+          </article>
+          <article class="math">
+            <h3>The encounter (a prisoner's dilemma)</h3>
+            <p>When two agents come within range, each first broadcasts a <em>signal</em> of intent, then acts.
+              With deceptive signaling allowed, a signal can lie. Payoffs are in energy:</p>
+            <table class="payoff">
+              <thead>
+                <tr><th scope="col">I play \ They play</th><th scope="col">Cooperate</th><th scope="col">Defect</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Cooperate</th><td class="num">+6 / +6</td><td class="num">−5 / +10</td></tr>
+                <tr><th scope="row">Defect</th><td class="num">+10 / −5</td><td class="num">−2 / −2</td></tr>
+              </tbody>
+            </table>
+            <p>Defection pays more against a cooperator (+10) than cooperation does (+6) — the classic
+              temptation. Mutual cooperation is still the best joint outcome, so whether the box settles
+              into trust or into a suspicion spiral depends on how well the belief models track reality.</p>
+          </article>
+        </div>
+
+        <h2 class="sub">Borrowed machinery — four methods from a deterministic DLP proof</h2>
+        <p>
+          In November 2026, Liu, Zhang &amp; Ren published a deterministic, subexponential algorithm for the
+          discrete logarithm problem, built from four distinctive techniques. Each one has a working analogue
+          in this box — not as decoration, but as the actual mechanism the controls above switch on.
+        </p>
+        <div class="levels methods">
+          <article class="level">
+            <div class="lv">Method 1 · Tensor contraction</div>
+            <h3>Beliefs inferred jointly, not one at a time</h3>
+            <p>The paper evaluates its conditional sums <em>exactly</em> by contracting a Boolean tensor network
+              instead of sampling. Here, after each encounter an agent contracts a small factor graph over its
+              social neighborhood: unary factors are its pairwise beliefs, and pairwise factors are estimated
+              from encounters it <em>witnessed</em> where two others acted together — behavior in a shared
+              encounter is not independent evidence, because a defection may have been defensive. The joint
+              marginals come from enumerating all 2<sup>k</sup> configurations of the core; the inspector shows
+              the core members, the configuration count, and the multiply-add cost of the last contraction.</p>
+          </article>
+          <article class="level">
+            <div class="lv">Method 2 · Conditional expectations</div>
+            <h3>Deterministic mode — coverage by construction</h3>
+            <p>The paper builds its factor basis choice by choice, each pick keeping a potential Φ from rising,
+              until the sumset provably covers at least 7/8 of the group — with zero random bits. Deterministic
+              mode above does the same to the arena: a seeded generator makes the run replayable, and every
+              pellet or spawn placement is chosen from seeded candidates to minimize total cell staleness.
+              Coverage — the share of the arena's 36 cells served recently, shown in the stat strip — is driven
+              up by the potential instead of being left to uniform chance. Same seed, same box.</p>
+          </article>
+          <article class="level">
+            <div class="lv">Method 3 · Counterexample separation</div>
+            <h3>Witnesses that falsify false beliefs</h3>
+            <p>The paper separates false candidate logarithm tables with witnesses, using a nonnegative filter
+              polynomial so evidence from different witnesses can never cancel out. In the box, a confident
+              belief is a candidate false table. Agents steer toward its subject to force a test encounter; when
+              the observed act contradicts the confident belief, a falsifying witness is recorded. Witness
+              evidence only ever accumulates — the counter never decreases — and a confident belief that stops
+              being wrong is counted in the stat strip as a false belief eliminated.</p>
+          </article>
+          <article class="level">
+            <div class="lv">Method 4 · Terminal-preserving compression</div>
+            <h3>A reasoning budget with an exact boundary</h3>
+            <p>The paper's lookup tensors exceed its contraction degree limit, but only Θ(b) boundary wires
+              exist — so it contracts the low-degree core to a bounded depth and keeps the boundary terminals
+              exact. The contraction-depth slider is that budget: the joint core is capped at k neighbors
+              (2<sup>k</sup> configurations), beliefs outside the core are compressed onto a coarse 0.1 grid,
+              and reputation — what an agent estimates others believe about it, the boundary of its network —
+              is always stored at full precision. The live tradeoff, belief error against average contraction
+              cost, is printed under the slider.</p>
+          </article>
+        </div>
+        <p class="honest-note">
+          <strong>Honesty about the source:</strong> the paper's headline result is conditional. Its deterministic
+          DLP algorithm assumes an unrefereed OpenAI preprint claiming the Exponential Time Hypothesis is false;
+          if that premise falls, the theorem falls with it, and the Lean verification claimed for the proofs has
+          not been independently checked. The four methods, though, are sound techniques that stand on their own —
+          which is why they were worth transplanting. This page borrows the machinery and makes no claim about
+          the paper's conclusion.
+        </p>
+      </section>
+
+      <footer>
+        Everything on this page is computed locally in your browser, in real time, from the rules above —
+        no script decides in advance who will trust, betray, or thrive. The one question the mathematics
+        cannot settle is also the honest one: the agents pass every behavioral test for being aware of each
+        other, and nothing here can say whether anything is experienced inside. Behavior is math.
+        Experience is the open problem.
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ============================== setup ============================== */
+        var W = 720, H = 720;
+        var canvas = document.getElementById("box");
+        var ctx = canvas.getContext("2d");
+        var chart = document.getElementById("chart");
+        var cctx = chart.getContext("2d");
+
+        // Crisp rendering on retina displays
+        function fitCanvas(cv, logicalW, logicalH) {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var w = cv.clientWidth || logicalW;
+          var h = cv.clientHeight || (w * logicalH / logicalW);
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+          var c = cv.getContext("2d");
+          c.setTransform(cv.width / logicalW, 0, 0, cv.height / logicalH, 0, 0);
+        }
+
+        var NAMES = ["Aria","Bram","Cato","Dara","Elio","Faye","Goran","Hana","Ivo","Juno",
+                     "Kira","Lev","Mira","Nils","Ona","Piotr","Quinn","Rhea","Soren","Talia","Umar","Vera"];
+        var PALETTE = ["#e4572e","#2a9d8f","#e9c46a","#4361ee","#9b5de5","#ef476f","#06d6a0","#f3722c",
+                       "#577590","#90be6d","#f94144","#43aa8b","#bc6c25","#606c38","#277da1","#b56576",
+                       "#6d597a","#355070","#e56b6f","#84a98c","#bc4749","#386641"];
+
+        var LIKELIHOOD = { coopGivenCoop: 0.85, coopGivenDefect: 0.25 };
+
+        /* Seeded generator (mulberry32) for deterministic mode. When detMode is
+           off, rnd() falls back to Math.random and runs are unrepeatable. */
+        var detMode = false, seedValue = 42, rngState = 1;
+        function seedRng(s) { rngState = ((parseInt(s, 10) || 0) >>> 0) || 1; }
+        function rnd() {
+          if (!detMode) return Math.random();
+          rngState = (rngState + 0x6D2B79F5) | 0;
+          var t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+        function rand(a, b) { return a + rnd() * (b - a); }
+        function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+        function bayes(prior, observedCoop) {
+          var lc = observedCoop ? LIKELIHOOD.coopGivenCoop : 1 - LIKELIHOOD.coopGivenCoop;
+          var ld = observedCoop ? LIKELIHOOD.coopGivenDefect : 1 - LIKELIHOOD.coopGivenDefect;
+          var num = lc * prior, den = num + ld * (1 - prior);
+          return den === 0 ? prior : clamp(num / den, 0.01, 0.99);
+        }
+
+        /* ============================== state ============================== */
+        var agents = [], pellets = [], pairCool = {}, logEl = document.getElementById("log");
+        var tick = 0, running = true, speed = 1, tomDepth = 2, deceptionOn = true;
+        var agentCount = 14, foodRate = 1;
+        var selectedId = null, nextId = 0;
+        var totalEncounters = 0, totalCoopActions = 0, totalActions = 0, totalDeceptions = 0;
+        var recentOutcomes = []; // 1 = mutual-ish coop action, for rolling rate
+        var history = [];        // {coop, acc}
+        var totalWitnesses = 0, totalFalseEliminated = 0;
+        var totalContractions = 0, totalContractOps = 0;
+        var contractDepth = 4;   // reasoning budget: max joint-core size
+        var GRID = 6, cellStale = []; // per-cell ticks since a pellet last spawned there
+        var frame = 0;
+
+        function makeAgent(x, y, parent) {
+          var a = {
+            id: nextId++,
+            name: NAMES[(nextId - 1) % NAMES.length],
+            color: PALETTE[(nextId - 1) % PALETTE.length],
+            x: x, y: y, vx: rand(-0.4, 0.4), vy: rand(-0.4, 0.4),
+            r: 12,
+            energy: rand(48, 68),
+            propensity: parent ? clamp(parent.propensity + rand(-0.13, 0.13), 0.08, 0.95) : rand(0.2, 0.9),
+            deception: parent ? clamp(parent.deception + rand(-0.12, 0.12), 0, 0.75) : rand(0, 0.65),
+            beliefs: {},   // id -> P(that agent is a cooperator)
+            meta: {},      // id -> my estimate of their P(I am a cooperator)
+            evidence: {},  // id -> witness observations of that agent (only ever increases)
+            falseFlag: {}, // id -> true while my belief about them is confident AND wrong
+            pairObs: {},   // "i|j" -> {n, same}: witnessed co-behavior, feeds contraction couplings
+            lastContract: null, // {k, configs, ops, names} of the last joint contraction
+            rx: x, ry: y, witnessId: null,
+            flash: 0, flashCoop: true, flashLie: false,
+            signalFlash: 0, lastThought: "New to the box. Everyone is a coin flip until they act.",
+            wander: rand(0, Math.PI * 2),
+            dead: 0
+          };
+          return a;
+        }
+
+        function initBeliefs(a) {
+          agents.forEach(function (o) {
+            if (o.id !== a.id) {
+              if (a.beliefs[o.id] === undefined) a.beliefs[o.id] = 0.5;
+              if (a.meta[o.id] === undefined) a.meta[o.id] = 0.5;
+            }
+          });
+        }
+
+        function reset() {
+          agents = []; pellets = []; pairCool = {};
+          tick = 0; nextId = 0; selectedId = null;
+          totalEncounters = 0; totalCoopActions = 0; totalActions = 0; totalDeceptions = 0;
+          totalWitnesses = 0; totalFalseEliminated = 0;
+          totalContractions = 0; totalContractOps = 0;
+          recentOutcomes = []; history = [];
+          logEl.innerHTML = "";
+          cellStale = [];
+          for (var ci = 0; ci < GRID * GRID; ci++) cellStale.push(1200);
+          for (var i = 0; i < agentCount; i++) {
+            var pos = pickSpreadPosition();
+            agents.push(makeAgent(pos.x, pos.y, null));
+          }
+          agents.forEach(initBeliefs);
+          selectedId = agents[0].id;
+          for (var p = 0; p < 16; p++) spawnPellet();
+          addLog("The box is sealed with " + agentCount + " agents. Nobody knows anybody yet — every belief starts at 0.50.", "");
+          updateStats(); drawChart();
+        }
+
+        function cellOf(x, y) {
+          var cx = Math.min(GRID - 1, Math.floor(x / W * GRID));
+          var cy = Math.min(GRID - 1, Math.floor(y / H * GRID));
+          return cy * GRID + cx;
+        }
+
+        function coveragePct() {
+          if (!cellStale.length) return 0;
+          var covered = 0;
+          for (var i = 0; i < cellStale.length; i++) if (cellStale[i] < 900) covered++;
+          return covered / cellStale.length;
+        }
+
+        /* Placement by potential minimization (the conditional-expectations
+           transfer): in deterministic mode, sample seeded candidates and keep
+           the one with the lowest crowding potential. The candidate stream is
+           seeded, so the whole run reproduces from the seed alone. */
+        function pickSpreadPosition() {
+          var best = null, bestPhi = Infinity;
+          var tries = detMode ? 10 : 1;
+          for (var t = 0; t < tries; t++) {
+            var cx = rand(40, W - 40), cy = rand(40, H - 40), phi = 0;
+            agents.forEach(function (o) {
+              if (o.dead > 0) return;
+              phi += 900 / (90 + dist2(cx, cy, o.x, o.y));
+            });
+            if (phi < bestPhi) { bestPhi = phi; best = { x: cx, y: cy }; }
+          }
+          return best;
+        }
+
+        function spawnPellet() {
+          var x, y;
+          if (detMode) {
+            // Φ = total cell staleness. Placing a pellet zeroes its cell's
+            // staleness, so the best seeded candidate is the one in the
+            // stalest cell — coverage rises by construction, not by chance.
+            var best = null, bestGain = -1;
+            for (var c = 0; c < 10; c++) {
+              var cx = rand(18, W - 18), cy = rand(18, H - 18);
+              var gain = cellStale.length ? cellStale[cellOf(cx, cy)] : 0;
+              if (gain > bestGain) { bestGain = gain; best = { x: cx, y: cy }; }
+            }
+            x = best.x; y = best.y;
+          } else {
+            x = rand(18, W - 18); y = rand(18, H - 18);
+          }
+          pellets.push({ x: x, y: y, r: 4.5 });
+          if (cellStale.length) cellStale[cellOf(x, y)] = 0;
+        }
+
+        function byId(id) {
+          for (var i = 0; i < agents.length; i++) if (agents[i].id === id) return agents[i];
+          return null;
+        }
+
+        /* ============================== decisions ============================== */
+        // Returns {intentCoop, signalCoop, deceived:false} for agent a facing b.
+        function decide(a, b) {
+          var pCoop = a.propensity;
+
+          if (tomDepth >= 1) {
+            var belief = a.beliefs[b.id] !== undefined ? a.beliefs[b.id] : 0.5;
+            if (belief > 0.62) pCoop += 0.22;          // reward the probably-kind
+            else if (belief < 0.35) pCoop -= 0.34;     // guard against the probably-hostile
+          }
+          var exploit = false, repair = false;
+          if (tomDepth >= 2) {
+            var rep = a.meta[b.id] !== undefined ? a.meta[b.id] : 0.5; // what I think B thinks of me
+            if (rep < 0.35 && a.deception < 0.3) { pCoop += 0.18; repair = true; }   // rebuild a bad reputation
+            if (rep > 0.68 && a.deception > 0.35) { exploit = true; }                // a trusted deceiver spends trust
+          }
+          var intentCoop = exploit ? false : (rnd() < clamp(pCoop, 0.03, 0.97));
+
+          // Signal: usually the truth. The only lie that pays is promising
+          // cooperation and then defecting, so that is the only lie told —
+          // signal ≠ act always means exactly that deception.
+          var signalCoop = intentCoop;
+          if (deceptionOn && a.deception > 0.05 && !intentCoop) {
+            var wantsLie = exploit || rnd() < a.deception * 0.55;
+            if (wantsLie) signalCoop = true;
+          }
+          return { intentCoop: intentCoop, signalCoop: signalCoop, repair: repair, exploit: exploit };
+        }
+
+        /* ================== borrowed machinery: inference ================== */
+        // One observation of target's action by viewer. Witness bookkeeping
+        // first — a confident belief contradicted by the act is a falsifying
+        // witness — then the Bayes update. Evidence only ever accumulates;
+        // like the paper's nonnegative filter, it cannot cancel out.
+        function observeBelief(viewer, target, actedCoop) {
+          var before = viewer.beliefs[target.id];
+          if (before !== undefined && ((before > 0.72 && !actedCoop) || (before < 0.28 && actedCoop))) {
+            totalWitnesses++;
+          }
+          viewer.beliefs[target.id] = bayes(before !== undefined ? before : 0.5, actedCoop);
+          viewer.evidence[target.id] = (viewer.evidence[target.id] || 0) + 1;
+        }
+
+        function recordPairSample(viewer, id1, act1, id2, act2) {
+          var key = id1 < id2 ? id1 + "|" + id2 : id2 + "|" + id1;
+          var rec = viewer.pairObs[key] || (viewer.pairObs[key] = { n: 0, same: 0 });
+          rec.n++;
+          if (act1 === act2) rec.same++;
+        }
+
+        function isConfidentWrong(bel, propensity) {
+          return (bel > 0.72 && propensity < 0.42) || (bel < 0.28 && propensity > 0.58);
+        }
+
+        // A confident belief that stops being wrong has been eliminated by
+        // accumulated witness evidence. Counted once per elimination.
+        function refreshFalseFlags(a) {
+          agents.forEach(function (o) {
+            if (o === a) return;
+            var bel = a.beliefs[o.id];
+            if (bel === undefined) return;
+            var wrong = isConfidentWrong(bel, o.propensity);
+            if (a.falseFlag[o.id] && !wrong) totalFalseEliminated++;
+            a.falseFlag[o.id] = wrong;
+          });
+        }
+
+        function coupling(a, id1, id2) {
+          var key = id1 < id2 ? id1 + "|" + id2 : id2 + "|" + id1;
+          var rec = a.pairObs[key];
+          if (!rec || rec.n < 2) return 0;
+          var pSame = rec.same / rec.n;
+          return clamp((pSame - 0.5) * 1.6, -0.55, 0.55) * (rec.n / (rec.n + 3));
+        }
+
+        // Joint inference by exact contraction over a small belief network
+        // (the tensor-contraction transfer). Unary factors are the agent's
+        // pairwise beliefs; pairwise factors come from witnessed co-behavior.
+        // The core is bounded by the reasoning-budget slider; beliefs outside
+        // the core are compressed onto a 0.1 grid, while the reputation
+        // boundary (meta) is never touched — terminals stay exact.
+        function contractBeliefs(a) {
+          if (tomDepth < 1 || contractDepth < 2) { a.lastContract = null; return; }
+          var others = [];
+          agents.forEach(function (o) {
+            if (o !== a && o.dead === 0 && a.beliefs[o.id] !== undefined) others.push(o);
+          });
+          if (others.length < 2) { a.lastContract = null; return; }
+          others.sort(function (x, y) {
+            return Math.abs(a.beliefs[x.id] - 0.5) - Math.abs(a.beliefs[y.id] - 0.5);
+          });
+          var core = others.slice(0, Math.min(contractDepth, others.length));
+          var k = core.length, configs = Math.pow(2, k), ops = 0;
+          var marg = [], i, j, mask;
+          for (i = 0; i < k; i++) marg.push(0);
+          var total = 0;
+          for (mask = 0; mask < configs; mask++) {
+            var wgt = 1;
+            for (i = 0; i < k; i++) {
+              var bi = a.beliefs[core[i].id];
+              wgt *= ((mask >> i) & 1) ? bi : 1 - bi; ops++;
+            }
+            for (i = 0; i < k; i++) {
+              for (j = i + 1; j < k; j++) {
+                var kap = coupling(a, core[i].id, core[j].id);
+                if (kap !== 0) {
+                  var same = (((mask >> i) & 1) === ((mask >> j) & 1));
+                  wgt *= same ? 1 + kap : 1 - kap; ops++;
+                }
+              }
+            }
+            total += wgt;
+            for (i = 0; i < k; i++) if ((mask >> i) & 1) marg[i] += wgt;
+          }
+          if (total > 0) {
+            for (i = 0; i < k; i++) {
+              var post = marg[i] / total;
+              a.beliefs[core[i].id] = clamp(0.45 * a.beliefs[core[i].id] + 0.55 * post, 0.01, 0.99);
+            }
+          }
+          // Compression: beliefs outside the contracted core are stored coarsely.
+          var inCore = {};
+          core.forEach(function (o) { inCore[o.id] = true; });
+          others.forEach(function (o) {
+            if (!inCore[o.id]) a.beliefs[o.id] = clamp(Math.round(a.beliefs[o.id] * 10) / 10, 0.05, 0.95);
+          });
+          a.lastContract = { k: k, configs: configs, ops: ops,
+                             names: core.map(function (o) { return o.name; }) };
+          totalContractions++; totalContractOps += ops;
+          refreshFalseFlags(a);
+        }
+
+        function encounter(a, b) {
+          var da = decide(a, b), db = decide(b, a);
+
+          // Signals are seen before acting: at level >= 1, a hostile signal can flip
+          // a borderline cooperator into defensive defection.
+          [ [a, da, db, b.id], [b, db, da, a.id] ].forEach(function (t) {
+            var me = t[0], mine = t[1], theirs = t[2], otherId = t[3];
+            if (tomDepth >= 1 && mine.intentCoop && !theirs.signalCoop) {
+              if (rnd() < 0.55) { mine.intentCoop = false; mine.defensive = true; }
+            }
+          });
+
+          var aCoop = da.intentCoop, bCoop = db.intentCoop;
+          var pa = 0, pb = 0;
+          if (aCoop && bCoop) { pa = 6; pb = 6; }
+          else if (aCoop && !bCoop) { pa = -5; pb = 10; }
+          else if (!aCoop && bCoop) { pa = 10; pb = -5; }
+          else { pa = -2; pb = -2; }
+          a.energy = clamp(a.energy + pa, 0, 100);
+          b.energy = clamp(b.energy + pb, 0, 100);
+
+          // A deception = signaled cooperation, then defected. A defensive flip
+          // (intent changed after seeing a hostile signal) is not a lie.
+          var aLie = da.signalCoop && !aCoop && !da.defensive;
+          var bLie = db.signalCoop && !bCoop && !db.defensive;
+          totalEncounters++;
+          totalActions += 2;
+          if (aCoop) totalCoopActions++;
+          if (bCoop) totalCoopActions++;
+          recentOutcomes.push(aCoop ? 1 : 0, bCoop ? 1 : 0);
+          if (recentOutcomes.length > 120) recentOutcomes.splice(0, recentOutcomes.length - 120);
+
+          a.flash = 46; a.flashCoop = aCoop; a.flashLie = aLie; a.signalFlash = 46;
+          b.flash = 46; b.flashCoop = bCoop; b.flashLie = bLie; b.signalFlash = 46;
+          if (aLie) totalDeceptions++;
+          if (bLie) totalDeceptions++;
+
+          // Belief updates — the heart of the box. Each agent observes the other's
+          // ACTION and runs Bayes. Each also updates its model of the other's belief
+          // about itself (the recursive layer), assuming the other learns the same way.
+          if (tomDepth >= 1) {
+            observeBelief(a, b, bCoop);
+            observeBelief(b, a, aCoop);
+            if (tomDepth >= 2) {
+              a.meta[b.id] = bayes(a.meta[b.id], aCoop);
+              b.meta[a.id] = bayes(b.meta[a.id], bCoop);
+            }
+            // Third parties in earshot witness the encounter: they update on
+            // both actions and record how the pair behaved together — the raw
+            // material for the joint contraction.
+            var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            agents.forEach(function (o) {
+              if (o === a || o === b || o.dead > 0) return;
+              if (dist2(o.x, o.y, mx, my) > 130 * 130) return;
+              observeBelief(o, a, aCoop);
+              observeBelief(o, b, bCoop);
+              recordPairSample(o, a.id, aCoop, b.id, bCoop);
+            });
+            refreshFalseFlags(a); refreshFalseFlags(b);
+            contractBeliefs(a); contractBeliefs(b);
+          }
+
+          // Thoughts + log for the interesting cases
+          a.lastThought = thoughtFor(a, b, aCoop);
+          b.lastThought = thoughtFor(b, a, bCoop);
+          // Every encounter is logged, so the log and the counters always agree.
+          if (aLie && bCoop) {
+            addLog(a.name + " deceived " + b.name + " — signaled cooperation, then defected (+10 energy). " +
+                   b.name + "'s belief in " + a.name + " falls to " + pct(b.beliefs[a.id]) + ".", "deceive");
+          } else if (bLie && aCoop) {
+            addLog(b.name + " deceived " + a.name + " — signaled cooperation, then defected (+10 energy). " +
+                   a.name + "'s belief in " + b.name + " falls to " + pct(a.beliefs[b.id]) + ".", "deceive");
+          } else if (aLie) {
+            addLog(a.name + " tried to deceive " + b.name + ", but " + b.name + " defected too — the lie bought nothing.", "deceive");
+          } else if (bLie) {
+            addLog(b.name + " tried to deceive " + a.name + ", but " + a.name + " defected too — the lie bought nothing.", "deceive");
+          } else if (aCoop && bCoop) {
+            addLog(a.name + " and " + b.name + " cooperated — both gain energy. Mutual belief now " +
+                   pct(a.beliefs[b.id]) + " / " + pct(b.beliefs[a.id]) + ".", "coop");
+          } else if (aCoop && !bCoop) {
+            addLog(b.name + " defected openly on a cooperating " + a.name + " (+10 / −5). " +
+                   a.name + "'s belief in " + b.name + " falls to " + pct(a.beliefs[b.id]) + ".", "");
+          } else if (!aCoop && bCoop) {
+            addLog(a.name + " defected openly on a cooperating " + b.name + " (+10 / −5). " +
+                   b.name + "'s belief in " + a.name + " falls to " + pct(b.beliefs[a.id]) + ".", "");
+          } else {
+            addLog(a.name + " and " + b.name + " both defected — mutual suspicion, both lose energy.", "");
+          }
+        }
+
+        function thoughtFor(a, b, iCooperated) {
+          var belief = a.beliefs[b.id];
+          if (tomDepth === 0) return "I don't track anyone. I just do what I do.";
+          if (belief === undefined) return "No read on " + b.name + " yet.";
+          var rep = a.meta[b.id];
+          var s;
+          if (belief > 0.7) s = b.name + " is probably a cooperator (" + pct(belief) + "). Safe to work with.";
+          else if (belief < 0.3) s = b.name + " is probably hostile (" + pct(belief) + " cooperator). Keep distance, guard up.";
+          else s = "Still reading " + b.name + " — " + pct(belief) + " cooperator. Not enough evidence either way.";
+          if (tomDepth >= 2 && rep !== undefined) {
+            if (rep > 0.7) s += " They trust me (" + pct(rep) + ") — that trust is an asset" + (a.deception > 0.35 ? ", and assets can be spent." : ". I intend to keep it.");
+            else if (rep < 0.3) s += " They think I'm hostile (" + pct(rep) + "). My reputation needs repair.";
+          }
+          if (!iCooperated) s += " This time, I defected.";
+          return s;
+        }
+
+        function pct(v) { return v === undefined ? "50%" : Math.round(v * 100) + "%"; }
+
+        /* ============================== simulation step ============================== */
+        function step() {
+          tick++;
+          for (var ci = 0; ci < cellStale.length; ci++) cellStale[ci]++;
+          var spawnChance = [0.004, 0.016, 0.04][foodRate];
+          if (rnd() < spawnChance && pellets.length < 46) spawnPellet();
+
+          for (var i = 0; i < agents.length; i++) {
+            var a = agents[i];
+            if (a.dead > 0) {
+              a.dead--;
+              if (a.dead === 0) respawn(a);
+              continue;
+            }
+            a.energy = clamp(a.energy - 0.016, 0, 100);
+            if (a.energy <= 0) { kill(a); continue; }
+            if (a.flash > 0) a.flash--;
+            if (a.signalFlash > 0) a.signalFlash--;
+
+            // --- steering: food, friends, threats, wander ---
+            var tx = 0, ty = 0;
+            var nearest = null, nd = 1e9;
+            pellets.forEach(function (p) {
+              var d = dist2(a.x, a.y, p.x, p.y);
+              if (d < nd) { nd = d; nearest = p; }
+            });
+            if (nearest && a.energy < 88) {
+              var hunger = a.energy < 45 ? 1.0 : 0.55;
+              tx += (nearest.x - a.x) * 0.012 * hunger;
+              ty += (nearest.y - a.y) * 0.012 * hunger;
+            }
+            agents.forEach(function (o) {
+              if (o === a || o.dead > 0) return;
+              var d = Math.sqrt(dist2(a.x, a.y, o.x, o.y));
+              if (d > 170 || d < 1) return;
+              var belief = tomDepth >= 1 ? (a.beliefs[o.id] !== undefined ? a.beliefs[o.id] : 0.5) : 0.5;
+              var ux = (o.x - a.x) / d, uy = (o.y - a.y) / d;
+              if (belief < 0.32) { tx -= ux * 0.05; ty -= uy * 0.05; }        // flee the suspected
+              else if (belief > 0.68 && d > 40) { tx += ux * 0.02; ty += uy * 0.02; } // drift toward the trusted
+            });
+            // Witness-seeking: a confident belief is a candidate false table.
+            // Steer toward its subject to force a test encounter that could
+            // falsify it; well-witnessed beliefs need fewer new tests.
+            if (tomDepth >= 1) {
+              var wTarget = null, wScore = -1;
+              agents.forEach(function (o) {
+                if (o === a || o.dead > 0) return;
+                var bel = a.beliefs[o.id];
+                if (bel === undefined) return;
+                var conf = Math.abs(bel - 0.5);
+                if (conf < 0.26) return;
+                var score = conf - (a.evidence[o.id] || 0) * 0.004;
+                if (score > wScore) { wScore = score; wTarget = o; }
+              });
+              a.witnessId = wTarget ? wTarget.id : null;
+              if (wTarget) {
+                var wd = Math.sqrt(dist2(a.x, a.y, wTarget.x, wTarget.y));
+                if (wd > 36 && wd < 460) {
+                  tx += (wTarget.x - a.x) / wd * 0.035;
+                  ty += (wTarget.y - a.y) / wd * 0.035;
+                }
+              }
+            }
+            a.wander += rand(-0.14, 0.14);
+            tx += Math.cos(a.wander) * 0.03;
+            ty += Math.sin(a.wander) * 0.03;
+
+            var spd = a.energy < 18 ? 0.55 : 1; // starving agents slow down
+            a.vx = clamp((a.vx + tx) * 0.94, -1.7 * spd, 1.7 * spd);
+            a.vy = clamp((a.vy + ty) * 0.94, -1.7 * spd, 1.7 * spd);
+            a.x += a.vx; a.y += a.vy;
+            if (a.x < a.r + 2) { a.x = a.r + 2; a.vx = Math.abs(a.vx); }
+            if (a.x > W - a.r - 2) { a.x = W - a.r - 2; a.vx = -Math.abs(a.vx); }
+            if (a.y < a.r + 2) { a.y = a.r + 2; a.vy = Math.abs(a.vy); }
+            if (a.y > H - a.r - 2) { a.y = H - a.r - 2; a.vy = -Math.abs(a.vy); }
+
+            // eat
+            for (var pi = pellets.length - 1; pi >= 0; pi--) {
+              if (dist2(a.x, a.y, pellets[pi].x, pellets[pi].y) < 22 * 22) {
+                pellets.splice(pi, 1);
+                a.energy = clamp(a.energy + 5, 0, 100);
+                break;
+              }
+            }
+          }
+
+          // --- encounters ---
+          for (var i2 = 0; i2 < agents.length; i2++) {
+            for (var j2 = i2 + 1; j2 < agents.length; j2++) {
+              var x = agents[i2], y = agents[j2];
+              if (x.dead > 0 || y.dead > 0) continue;
+              var key = x.id + "-" + y.id;
+              if (pairCool[key] && tick < pairCool[key]) continue;
+              if (dist2(x.x, x.y, y.x, y.y) < 30 * 30) {
+                pairCool[key] = tick + 150;
+                encounter(x, y);
+              }
+            }
+          }
+
+          // --- history for the chart ---
+          if (tick % 10 === 0) {
+            history.push({ coop: rollingCoop(), acc: 1 - meanBeliefError() });
+            if (history.length > 90) history.shift();
+          }
+        }
+
+        function dist2(x1, y1, x2, y2) { var dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; }
+
+        function kill(a) {
+          a.dead = 110;
+          addLog(a.name + " ran out of energy and left the box. A descendant of the current leader will take its place.", "");
+        }
+
+        function respawn(a) {
+          var leader = null;
+          agents.forEach(function (o) { if (o.dead === 0 && o !== a && (!leader || o.energy > leader.energy)) leader = o; });
+          var rpos = pickSpreadPosition();
+          var fresh = makeAgent(rpos.x, rpos.y, leader);
+          a.propensity = fresh.propensity; a.deception = fresh.deception;
+          a.energy = 55; a.beliefs = {}; a.meta = {};
+          a.evidence = {}; a.falseFlag = {}; a.pairObs = {}; a.lastContract = null;
+          a.lastThought = "New arrival, descended from " + (leader ? leader.name : "no one") +
+                          " with mutated traits. Everyone is a coin flip until they act.";
+          agents.forEach(function (o) {
+            if (o !== a) { o.beliefs[a.id] = 0.5; o.meta[a.id] = 0.5; o.falseFlag[a.id] = false; a.beliefs[o.id] = 0.5; a.meta[o.id] = 0.5; }
+          });
+          addLog(a.name + " re-enters the box, inheriting " + (leader ? leader.name + "'s" : "fresh") +
+                 " disposition (cooperativeness " + pct(a.propensity) + ", deceptiveness " + pct(a.deception) + ").", "");
+        }
+
+        function rollingCoop() {
+          if (!recentOutcomes.length) return 0.5;
+          var s = 0; recentOutcomes.forEach(function (v) { s += v; });
+          return s / recentOutcomes.length;
+        }
+
+        function meanBeliefError() {
+          var sum = 0, n = 0;
+          agents.forEach(function (a) {
+            if (a.dead > 0) return;
+            agents.forEach(function (b) {
+              if (a === b || b.dead > 0) return;
+              var bel = a.beliefs[b.id];
+              if (bel !== undefined) { sum += Math.abs(bel - b.propensity); n++; }
+            });
+          });
+          return n ? sum / n : 0.5;
+        }
+
+        /* ============================== rendering ============================== */
+        function cssVar(name) {
+          return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        var hoverId = null;
+        var bgCanvas = null, bgKey = "";
+        function buildBg() {
+          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var key = dark ? "d" : "l";
+          if (bgCanvas && bgKey === key) return;
+          bgKey = key;
+          bgCanvas = document.createElement("canvas");
+          bgCanvas.width = W; bgCanvas.height = H;
+          var b = bgCanvas.getContext("2d");
+          var grad = b.createRadialGradient(W * 0.32, H * 0.28, 60, W / 2, H / 2, W * 0.85);
+          if (dark) { grad.addColorStop(0, "#182420"); grad.addColorStop(0.55, "#0d1511"); grad.addColorStop(1, "#070b08"); }
+          else { grad.addColorStop(0, "#1d2b23"); grad.addColorStop(0.55, "#141f19"); grad.addColorStop(1, "#0d130f"); }
+          b.fillStyle = grad; b.fillRect(0, 0, W, H);
+          b.strokeStyle = dark ? "rgba(120,180,150,.10)" : "rgba(140,200,170,.12)"; b.lineWidth = 1;
+          for (var g = 60; g < W; g += 60) {
+            b.beginPath(); b.moveTo(g + .5, 0); b.lineTo(g + .5, H); b.stroke();
+            b.beginPath(); b.moveTo(0, g + .5); b.lineTo(W, g + .5); b.stroke();
+          }
+          b.strokeStyle = "rgba(160,220,190,.16)";
+          for (var g2 = 120; g2 < W; g2 += 120) {
+            b.beginPath(); b.moveTo(g2 + .5, 0); b.lineTo(g2 + .5, H); b.stroke();
+            b.beginPath(); b.moveTo(0, g2 + .5); b.lineTo(W, g2 + .5); b.stroke();
+          }
+          var vg = b.createRadialGradient(W / 2, H / 2, W * 0.42, W / 2, H / 2, W * 0.78);
+          vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.38)");
+          b.fillStyle = vg; b.fillRect(0, 0, W, H);
+        }
+        function shade(hex, f) {
+          var n = parseInt(hex.slice(1), 16);
+          var r = Math.min(255, Math.round(((n >> 16) & 255) * f)), g = Math.min(255, Math.round(((n >> 8) & 255) * f)), bl = Math.min(255, Math.round((n & 255) * f));
+          return "rgb(" + r + "," + g + "," + bl + ")";
+        }
+
+        function draw() {
+          buildBg();
+          ctx.drawImage(bgCanvas, 0, 0, W, H);
+          var time = frame * 0.06;
+          // smooth render positions (visual only — simulation state untouched)
+          agents.forEach(function (a) {
+            if (a.rx === undefined) { a.rx = a.x; a.ry = a.y; }
+            a.rx += (a.x - a.rx) * 0.45; a.ry += (a.y - a.ry) * 0.45;
+          });
+
+          // pellets — gentle pulse with a soft glow
+          pellets.forEach(function (p, pi) {
+            var pulse = 1 + Math.sin(time * 1.6 + pi * 1.7) * 0.16;
+            ctx.fillStyle = "rgba(232,163,61,.20)";
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r * pulse * 2.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f0b95a";
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r * pulse, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,240,200,.9)";
+            ctx.beginPath(); ctx.arc(p.x - 1.2, p.y - 1.2, 1.4, 0, Math.PI * 2); ctx.fill();
+          });
+
+          var sel = byId(selectedId);
+          var focus = byId(hoverId) || sel;
+
+          // witness-test steering: dashed amber line from the focused agent
+          if (focus && focus.dead === 0 && tomDepth >= 1 && focus.witnessId != null) {
+            var wt = byId(focus.witnessId);
+            if (wt && wt.dead === 0 && wt !== focus) {
+              ctx.strokeStyle = "rgba(240,185,90,.75)"; ctx.lineWidth = 1.6;
+              ctx.setLineDash([6, 5]); ctx.lineDashOffset = -frame * 0.4;
+              ctx.beginPath(); ctx.moveTo(focus.rx, focus.ry); ctx.lineTo(wt.rx, wt.ry); ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.strokeStyle = "rgba(240,185,90,.9)";
+              ctx.beginPath(); ctx.arc(wt.rx, wt.ry, wt.r + 8 + Math.sin(time * 2) * 1.5, 0, Math.PI * 2); ctx.stroke();
+            }
+          }
+
+          // belief links — ambient in range; full web for the focused agent
+          agents.forEach(function (a) {
+            if (a.dead > 0) return;
+            agents.forEach(function (b) {
+              if (b.id <= a.id || b.dead > 0) return;
+              var d = Math.sqrt(dist2(a.x, a.y, b.x, b.y));
+              var isFocus = focus && (a === focus || b === focus);
+              if (d > (isFocus ? 9999 : 165)) return;
+              var viewer = isFocus ? focus : a;
+              var other = viewer === a ? b : a;
+              var bel = viewer.beliefs[other.id];
+              if (bel === undefined || tomDepth === 0) return;
+              var conf = Math.abs(bel - 0.5) * 2;
+              if (conf < 0.18 && !isFocus) return;
+              ctx.strokeStyle = bel >= 0.5 ? "rgba(46,200,155," + (isFocus ? 0.25 + conf * 0.6 : 0.10 + conf * 0.45) + ")"
+                                           : "rgba(235,95,65," + (isFocus ? 0.25 + conf * 0.6 : 0.10 + conf * 0.45) + ")";
+              ctx.lineWidth = isFocus ? 1 + conf * 3.2 : 1 + conf * 2;
+              ctx.beginPath(); ctx.moveTo(a.rx, a.ry); ctx.lineTo(b.rx, b.ry); ctx.stroke();
+              if (isFocus && conf > 0.3) {
+                ctx.font = "600 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+                ctx.fillStyle = "rgba(240,244,238,.85)";
+                ctx.fillText(Math.round(bel * 100) + "%", (a.rx + b.rx) / 2, (a.ry + b.ry) / 2 - 4);
+              }
+            });
+          });
+
+          // agents
+          agents.forEach(function (a) {
+            if (a.dead > 0) return;
+            var x = a.rx, y = a.ry;
+            // encounter pulse — expanding ring(s), split colour on a lie
+            if (a.flash > 0) {
+              var t = a.flash / 46;
+              ctx.strokeStyle = a.flashCoop ? "rgba(46,200,155," + t + ")" : "rgba(235,95,65," + t + ")";
+              ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(x, y, a.r + 6 + (1 - t) * 16, 0, Math.PI * 2); ctx.stroke();
+              ctx.fillStyle = a.flashCoop ? "rgba(46,200,155," + t * 0.16 + ")" : "rgba(235,95,65," + t * 0.16 + ")";
+              ctx.beginPath(); ctx.arc(x, y, a.r + 4, 0, Math.PI * 2); ctx.fill();
+              if (a.flashLie) {
+                ctx.strokeStyle = a.flashCoop ? "rgba(235,95,65," + t + ")" : "rgba(46,200,155," + t + ")";
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.arc(x, y, a.r + 12 + (1 - t) * 16, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+              }
+            }
+            // reputation halo (Level 2): colour = how trusted this agent is on average
+            if (tomDepth >= 2) {
+              var repSum = 0, repN = 0;
+              agents.forEach(function (o) { if (o !== a && o.meta[a.id] !== undefined) { repSum += o.meta[a.id]; repN++; } });
+              var repAvg = repN ? repSum / repN : 0.5;
+              ctx.strokeStyle = repAvg >= 0.5 ? "rgba(46,200,155,.4)" : "rgba(235,95,65,.4)";
+              ctx.lineWidth = 5;
+              ctx.beginPath(); ctx.arc(x, y, a.r + 4.5, 0, Math.PI * 2); ctx.stroke();
+            }
+            // selected / hover highlight
+            if (sel && a === sel) {
+              ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 7;
+              ctx.beginPath(); ctx.arc(x, y, a.r + 6, 0, Math.PI * 2); ctx.stroke();
+              ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -frame * 0.5;
+              ctx.beginPath(); ctx.arc(x, y, a.r + 6, 0, Math.PI * 2); ctx.stroke();
+              ctx.setLineDash([]);
+            } else if (focus && a === focus) {
+              ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.4;
+              ctx.beginPath(); ctx.arc(x, y, a.r + 6, 0, Math.PI * 2); ctx.stroke();
+            }
+            // shaded orb body
+            var og = ctx.createRadialGradient(x - a.r * 0.38, y - a.r * 0.42, a.r * 0.15, x, y, a.r * 1.05);
+            og.addColorStop(0, shade(a.color, 1.45)); og.addColorStop(0.55, a.color); og.addColorStop(1, shade(a.color, 0.62));
+            ctx.fillStyle = og;
+            ctx.beginPath(); ctx.arc(x, y, a.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 1.2; ctx.stroke();
+            // direction nose
+            var sp = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
+            if (sp > 0.08) {
+              var nx = a.vx / sp, ny = a.vy / sp;
+              ctx.fillStyle = "rgba(255,255,255,.92)";
+              ctx.beginPath();
+              ctx.arc(x + nx * (a.r - 3.5), y + ny * (a.r - 3.5), 2.4, 0, Math.PI * 2); ctx.fill();
+            }
+            // energy ring — track + arc coloured by level
+            ctx.strokeStyle = "rgba(255,255,255,.20)"; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.arc(x, y, a.r - 2.4, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = a.energy > 50 ? "#7ee2b8" : (a.energy > 28 ? "#f0b95a" : "#eb5f41");
+            ctx.lineWidth = 2.6; ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.arc(x, y, a.r - 2.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (a.energy / 100));
+            ctx.stroke(); ctx.lineCap = "butt";
+            if (a.signalFlash > 24) {
+              ctx.font = "600 10px 'IBM Plex Mono', monospace";
+              ctx.textAlign = "center";
+              ctx.fillStyle = a.flashLie ? "#ffb020" : "rgba(240,244,238,.9)";
+              ctx.fillText(a.flashLie ? "signal ≠ act" : (a.flashCoop ? "cooperated" : "defected"), x, y - a.r - 10);
+            }
+            // name on a soft pill for legibility
+            ctx.font = "500 10.5px 'IBM Plex Mono', monospace";
+            ctx.textAlign = "center";
+            var nw = ctx.measureText(a.name).width + 10;
+            ctx.fillStyle = "rgba(5,10,7,.55)";
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x - nw / 2, y + a.r + 4, nw, 14, 7); else ctx.rect(x - nw / 2, y + a.r + 4, nw, 14);
+            ctx.fill();
+            ctx.fillStyle = "rgba(240,244,238,.9)";
+            ctx.fillText(a.name, x, y + a.r + 14.5);
+          });
+        }
+
+        function drawChart() {
+          var w = 640, h = 148;
+          cctx.clearRect(0, 0, w, h);
+          var inkSoft = cssVar("--ink-soft"), line = cssVar("--line");
+          cctx.strokeStyle = line; cctx.lineWidth = 1;
+          [0.25, 0.5, 0.75].forEach(function (f) {
+            cctx.beginPath(); cctx.moveTo(0, h * f); cctx.lineTo(w, h * f); cctx.stroke();
+          });
+          cctx.font = "20px 'IBM Plex Mono', monospace"; cctx.fillStyle = inkSoft;
+          cctx.fillText("100%", 4, 22); cctx.fillText("0%", 4, h - 6);
+          if (history.length < 2) {
+            cctx.font = "22px 'IBM Plex Sans', sans-serif";
+            cctx.fillText("Collecting data — encounters feed this chart…", 90, h / 2);
+            return;
+          }
+          function plot(key, color, fill) {
+            var span = Math.max(11, history.length - 1);
+            if (fill) {
+              cctx.beginPath();
+              history.forEach(function (pt, i) {
+                var x = (i / span) * w, y = h - clamp(pt[key], 0, 1) * (h - 14) - 4;
+                if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+              });
+              cctx.lineTo(w, h); cctx.lineTo(0, h); cctx.closePath();
+              cctx.fillStyle = fill; cctx.fill();
+            }
+            cctx.strokeStyle = color; cctx.lineWidth = 2.6; cctx.beginPath();
+            history.forEach(function (pt, i) {
+              var x = (i / span) * w, y = h - clamp(pt[key], 0, 1) * (h - 14) - 4;
+              if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+            });
+            cctx.stroke();
+            var last = history[history.length - 1];
+            cctx.fillStyle = color;
+            cctx.beginPath();
+            cctx.arc(w - 3, h - clamp(last[key], 0, 1) * (h - 14) - 4, 5, 0, Math.PI * 2);
+            cctx.fill();
+          }
+          var teal = cssVar("--teal"), amber = cssVar("--amber");
+          plot("coop", teal, "rgba(46,160,125,.14)"); plot("acc", amber, null);
+        }
+
+        /* ============================== panels ============================== */
+        function addLog(text, kind) {
+          var li = document.createElement("li");
+          if (kind) li.className = kind;
+          var t = document.createElement("span"); t.className = "lt"; t.textContent = "t=" + tick;
+          var body = document.createElement("span"); body.textContent = text;
+          li.appendChild(t); li.appendChild(body);
+          logEl.insertBefore(li, logEl.firstChild);
+          while (logEl.children.length > 9) logEl.removeChild(logEl.lastChild);
+        }
+
+        function updateStats() {
+          document.getElementById("st-tick").textContent = tick;
+          document.getElementById("st-enc").textContent = totalEncounters;
+          document.getElementById("st-coop").innerHTML = totalActions
+            ? Math.round(100 * totalCoopActions / totalActions) + "<small>%</small>" : "—";
+          document.getElementById("st-dec").textContent = totalDeceptions;
+          document.getElementById("st-err").textContent = tomDepth === 0 ? "n/a" :
+            meanBeliefError().toFixed(2);
+          document.getElementById("st-cov").innerHTML =
+            Math.round(coveragePct() * 100) + "<small>%</small>";
+          document.getElementById("st-wit").textContent = totalWitnesses + " / " + totalFalseEliminated;
+        }
+
+        function updateDepthNote() {
+          var el = document.getElementById("depth-note");
+          if (!el) return;
+          var avgOps = totalContractions ? Math.round(totalContractOps / totalContractions) : 0;
+          el.textContent = "Live tradeoff — population belief error " +
+            (tomDepth === 0 ? "n/a" : meanBeliefError().toFixed(2)) +
+            " · avg contraction " + avgOps + " ops · " + totalContractions + " contractions so far. " +
+            "Reputation (the boundary) is always exact; only the belief core is compressed.";
+        }
+
+        function renderInspector() {
+          var el = document.getElementById("inspector");
+          var a = byId(selectedId);
+          if (!a) { el.innerHTML = '<p class="empty-note">Click an agent in the box to inspect its beliefs.</p>'; return; }
+          var html = "";
+          html += '<div class="insp-name"><span class="dot" style="background:' + a.color + '"></span>' +
+                  '<span class="nm">' + a.name + '</span>' +
+                  '<span class="en">energy ' + Math.round(a.energy) + ' / 100</span></div>';
+          if (a.dead > 0) {
+            html += '<p class="empty-note">Out of energy — a descendant will re-enter the box shortly.</p>';
+          } else {
+            html += '<p class="thought">“' + a.lastThought + '”</p>';
+            html += '<div class="traits">' +
+              '<div class="tr"><span>True cooperativeness</span><b>' + pct(a.propensity) + '</b></div>' +
+              '<div class="tr"><span>Deceptiveness</span><b>' + pct(a.deception) + '</b></div>' +
+              '<div class="tr"><span>Reputation (avg)</span><b>' + (tomDepth >= 2 ? pct(avgMeta(a)) : "not tracked") + '</b></div>' +
+              '<div class="tr"><span>Belief error</span><b>' + (tomDepth >= 1 ? meanErrFor(a).toFixed(2) : "n/a") + '</b></div>' +
+              '<div class="tr"><span>Witness evidence</span><b>' + (tomDepth >= 1 ? totalEvidence(a) : "n/a") + '</b></div>' +
+              '<div class="tr"><span>False-belief candidates</span><b>' + (tomDepth >= 1 ? falseCandidateCount(a) : "n/a") + '</b></div>' +
+              '</div>';
+            if (tomDepth >= 1) {
+              html += '<div class="beliefs" role="list" aria-label="What ' + a.name + ' believes about each other agent">';
+              var others = agents.filter(function (o) { return o !== a; });
+              others.sort(function (x, y) { return (a.beliefs[y.id] || 0.5) - (a.beliefs[x.id] || 0.5); });
+              others.forEach(function (o) {
+                var v = a.beliefs[o.id] !== undefined ? a.beliefs[o.id] : 0.5;
+                var col = v >= 0.5 ? "var(--teal)" : "var(--red)";
+                html += '<div class="brow" role="listitem"><span class="bn">' + o.name + '</span>' +
+                        '<span class="bar"><i style="width:' + Math.round(v * 100) + '%;background:' + col + '"></i><span class="mid"></span></span>' +
+                        '<span class="bv">' + Math.round(v * 100) + '%</span></div>';
+              });
+              html += '</div>';
+              html += '<p class="empty-note" style="margin:8px 0 0">P(cooperator), per ' + a.name + '’s Bayesian model. The midline is 50% — total uncertainty.</p>';
+              if (a.lastContract) {
+                var lc = a.lastContract;
+                html += '<p class="empty-note" style="margin:8px 0 0">Joint contraction: core of ' + lc.k +
+                  ' (' + lc.names.join(", ") + ') · 2^' + lc.k + ' = ' + lc.configs + ' configurations · ~' +
+                  lc.ops + ' multiply-adds. Reputation boundary kept exact; beliefs outside the core sit on a 0.1 grid.</p>';
+              }
+            } else {
+              html += '<p class="empty-note">Level 0: ' + a.name + ' keeps no model of anyone. Raise the theory-of-mind depth to give it one.</p>';
+            }
+          }
+          el.innerHTML = html;
+        }
+
+        function totalEvidence(a) {
+          var s = 0;
+          for (var k in a.evidence) s += a.evidence[k];
+          return s;
+        }
+        function falseCandidateCount(a) {
+          var s = 0;
+          for (var k in a.falseFlag) if (a.falseFlag[k]) s++;
+          return s;
+        }
+        function avgMeta(a) {
+          var s = 0, n = 0;
+          agents.forEach(function (o) { if (o !== a && a.meta[o.id] !== undefined) { s += a.meta[o.id]; n++; } });
+          return n ? s / n : 0.5;
+        }
+        function meanErrFor(a) {
+          var s = 0, n = 0;
+          agents.forEach(function (o) {
+            if (o !== a && a.beliefs[o.id] !== undefined) { s += Math.abs(a.beliefs[o.id] - o.propensity); n++; }
+          });
+          return n ? s / n : 0;
+        }
+
+        function renderLeaders() {
+          var ul = document.getElementById("leaders");
+          var sorted = agents.slice().sort(function (x, y) { return y.energy - x.energy; }).slice(0, 5);
+          ul.innerHTML = "";
+          sorted.forEach(function (a) {
+            var li = document.createElement("li");
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.setAttribute("aria-label", "Inspect " + a.name);
+            btn.innerHTML = '<span class="dot" style="background:' + a.color + '"></span><span>' + a.name +
+              (a.dead > 0 ? ' (out)' : '') + '</span><span class="en">' + Math.round(a.energy) + ' energy</span>';
+            btn.addEventListener("click", function () { selectedId = a.id; renderInspector(); if (window.innerWidth < 981) applyTabs("inspector"); });
+            li.appendChild(btn);
+            ul.appendChild(li);
+          });
+        }
+
+        /* ============================== loop ============================== */
+        var stepAcc = 0;
+        function loop() {
+          if (running) {
+            stepAcc += speed;
+            while (stepAcc >= 1) { step(); stepAcc -= 1; }
+          }
+          draw();
+          frame++;
+          if (frame % 12 === 0) updateStats();
+          if (frame % 30 === 0) { renderInspector(); renderLeaders(); drawChart(); updateDepthNote(); }
+          requestAnimationFrame(loop);
+        }
+
+        /* ============================== controls ============================== */
+        var btnPlay = document.getElementById("btn-play");
+        var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion) { running = false; btnPlay.textContent = "Play"; }
+        btnPlay.addEventListener("click", function () {
+          running = !running;
+          btnPlay.textContent = running ? "Pause" : "Play";
+        });
+        document.getElementById("btn-step").addEventListener("click", function () {
+          for (var i = 0; i < 10; i++) step();
+          draw(); updateStats(); renderInspector(); renderLeaders(); drawChart();
+        });
+        document.getElementById("btn-reset").addEventListener("click", reset);
+
+        document.querySelectorAll("[data-tom]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            tomDepth = parseInt(btn.getAttribute("data-tom"), 10);
+            document.querySelectorAll("[data-tom]").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            document.getElementById("out-tom").textContent = "Level " + tomDepth;
+            syncTomChrome(); bgKey = "";
+            addLog("Theory-of-mind depth set to level " + tomDepth + " for the whole population." +
+              (tomDepth === 0 ? " Beliefs are frozen out — agents react, but nobody models anybody." : ""), "");
+            updateStats(); renderInspector();
+          });
+        });
+        document.querySelectorAll("[data-dec]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            deceptionOn = btn.getAttribute("data-dec") === "on";
+            document.querySelectorAll("[data-dec]").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            document.getElementById("out-dec").textContent = deceptionOn ? "Allowed" : "Honest only";
+            addLog(deceptionOn ? "Deceptive signaling allowed — a signal may now lie about the act that follows."
+                               : "Signals are now always honest. Watch whether trust recovers.", "");
+          });
+        });
+        document.querySelectorAll("[data-det]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            detMode = btn.getAttribute("data-det") === "on";
+            document.querySelectorAll("[data-det]").forEach(function (b) {
+              b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+            });
+            document.getElementById("out-det").textContent = detMode ? "Deterministic" : "Random";
+            if (detMode) seedRng(seedValue);
+            reset();
+            addLog(detMode
+              ? "Deterministic mode on, seed " + seedValue + ". The box reset — the same seed replays the same run, and pellet placement now minimizes an arena potential instead of rolling dice."
+              : "Random mode. Every run is different; pellet placement is uniform chance.", "");
+            updateStats(); renderInspector(); renderLeaders();
+          });
+        });
+        document.getElementById("inp-seed").addEventListener("change", function (e) {
+          seedValue = parseInt(e.target.value, 10) || 0;
+          if (detMode) {
+            seedRng(seedValue);
+            reset();
+            addLog("Seed set to " + seedValue + " — box reset for a clean replay.", "");
+            updateStats(); renderInspector(); renderLeaders();
+          }
+        });
+        document.getElementById("rng-depth").addEventListener("input", function (e) {
+          contractDepth = parseInt(e.target.value, 10);
+          document.getElementById("out-depth").textContent =
+            "core ≤ " + contractDepth + " · 2^" + contractDepth + " = " + Math.pow(2, contractDepth) + " configs";
+          updateDepthNote();
+        });
+        document.getElementById("rng-speed").addEventListener("input", function (e) {
+          speed = parseFloat(e.target.value);
+          document.getElementById("out-speed").textContent = speed.toFixed(2).replace(/0$/, "") + "×";
+        });
+        document.getElementById("rng-agents").addEventListener("input", function (e) {
+          agentCount = parseInt(e.target.value, 10);
+          document.getElementById("out-agents").textContent = agentCount;
+        });
+        document.getElementById("rng-food").addEventListener("input", function (e) {
+          foodRate = parseInt(e.target.value, 10);
+          document.getElementById("out-food").textContent = ["Scarce", "Medium", "Plentiful"][foodRate];
+        });
+
+        /* ---- Side-panel tabs (phone: one section at a time; desktop shows all) ---- */
+        function applyTabs(name) {
+          document.querySelectorAll("#side-tabs [data-tab]").forEach(function (b) {
+            b.setAttribute("aria-selected", b.getAttribute("data-tab") === name ? "true" : "false");
+          });
+          document.querySelectorAll(".side [data-panel]").forEach(function (p) {
+            p.classList.toggle("tab-hidden", p.getAttribute("data-panel") !== name);
+          });
+        }
+        document.querySelectorAll("#side-tabs [data-tab]").forEach(function (b) {
+          b.addEventListener("click", function () { applyTabs(b.getAttribute("data-tab")); });
+        });
+        applyTabs("controls");
+        function syncTomChrome() {
+          document.body.setAttribute("data-tom", String(tomDepth));
+          document.querySelectorAll("[data-lvchip]").forEach(function (c) {
+            c.classList.toggle("on", c.getAttribute("data-lvchip") === String(tomDepth));
+          });
+        }
+        syncTomChrome();
+
+        /* ---- Hover tracing ---- */
+        canvas.addEventListener("mousemove", function (e) {
+          var rect = canvas.getBoundingClientRect();
+          var x = (e.clientX - rect.left) / rect.width * W;
+          var y = (e.clientY - rect.top) / rect.height * H;
+          var best = null, bd = 34 * 34;
+          agents.forEach(function (a) {
+            if (a.dead > 0) return;
+            var d = dist2(x, y, a.x, a.y);
+            if (d < bd) { bd = d; best = a; }
+          });
+          hoverId = best ? best.id : null;
+          canvas.style.cursor = best ? "pointer" : "crosshair";
+        });
+        canvas.addEventListener("mouseleave", function () { hoverId = null; });
+        canvas.addEventListener("touchstart", function (e) {
+          if (e.touches.length) {
+            var rect = canvas.getBoundingClientRect();
+            var x = (e.touches[0].clientX - rect.left) / rect.width * W;
+            var y = (e.touches[0].clientY - rect.top) / rect.height * H;
+            var best = null, bd = 40 * 40;
+            agents.forEach(function (a) { if (a.dead === 0) { var d = dist2(x, y, a.x, a.y); if (d < bd) { bd = d; best = a; } } });
+            if (best) { hoverId = best.id; selectedId = best.id; renderInspector(); }
+          }
+        }, { passive: true });
+
+        /* ---- Keyboard shortcuts: Space pause · . step · R reset ---- */
+        document.addEventListener("keydown", function (e) {
+          var tag = (e.target && e.target.tagName) || "";
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+          if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+          else if (e.key === ".") { document.getElementById("btn-step").click(); }
+          else if (e.key === "r" || e.key === "R") { reset(); renderInspector(); renderLeaders(); }
+        });
+
+        canvas.addEventListener("click", function (e) {
+          var rect = canvas.getBoundingClientRect();
+          var x = (e.clientX - rect.left) / rect.width * W;
+          var y = (e.clientY - rect.top) / rect.height * H;
+          var best = null, bd = 30 * 30;
+          agents.forEach(function (a) {
+            if (a.dead > 0) return;
+            var d = dist2(x, y, a.x, a.y);
+            if (d < bd) { bd = d; best = a; }
+          });
+          if (best) { selectedId = best.id; renderInspector(); if (window.innerWidth < 981) applyTabs("inspector"); }
+        });
+
+        window.addEventListener("resize", function () { fitCanvas(canvas, W, H); fitCanvas(chart, 640, 148); draw(); drawChart(); });
+
+        /* ============================== go ============================== */
+        fitCanvas(canvas, W, H);
+        fitCanvas(chart, 640, 148);
+        reset();
+        renderInspector();
+        renderLeaders();
+        requestAnimationFrame(loop);
+      })();
+    </script>
+  </body>
+</html>
