@@ -35,3 +35,10 @@ contraction-depth slider trading belief accuracy against compute cost.
 
 Toy models with ground truth visible — built to make the dynamics inspectable, not as
 production fraud systems. Real systems use learned features and partial observability.
+
+## Research
+
+Study notes from close readings of math/physics papers live in [`research/`](research/) —
+the deterministic-DLP paper whose methods power the Box Simulation's belief engine, and a
+fourteen-document corpus studied and not adopted, with a reflection on five failure forms
+and eight detectors for definitional tautology dressed as discovery.
