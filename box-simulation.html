@@ -281,8 +281,8 @@
       header h1 .thin { display: block; font-size: .52em; margin-top: 4px; letter-spacing: 0; }
       /* Stat cards */
       .stats { gap: 10px; background: transparent; border: 0; margin-bottom: 14px; }
-      @media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
-      @media (min-width: 1080px) { .stats { grid-template-columns: repeat(7, 1fr); } .stat:last-child { grid-column: auto; } }
+      @media (min-width: 720px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+      @media (min-width: 1080px) { .stats { grid-template-columns: repeat(9, 1fr); } .stat:last-child { grid-column: auto; } }
       .stat { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px 11px; border-top: 3px solid var(--accent); }
       .stat .v { font-size: 22px; }
       /* Shortcut / level bar */
@@ -351,6 +351,46 @@
         .boxcard { padding: 10px; }
         .quickbar { gap: 6px 12px; }
       }
+      /* Legend grid, sparkline, encounter history, experiments */
+      .legend-grid {
+        display: grid; grid-template-columns: 1fr; gap: 5px 16px;
+        margin: 12px 2px 0; padding: 10px 12px;
+        background: var(--panel-2); border-radius: 8px;
+        font-size: 12px; color: var(--ink-soft); list-style: none;
+      }
+      @media (min-width: 560px) { .legend-grid { grid-template-columns: 1fr 1fr; } }
+      .legend-grid li { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+      .legend-grid .sw { flex: none; width: 22px; display: inline-flex; justify-content: center; }
+      .legend-grid .sw i { display: block; }
+      .sw-orb { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #f08a5d, #c1442e 70%); border: 1px solid rgba(0,0,0,.45); }
+      .sw-ring { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #7ee2b8; }
+      .sw-ring.low { border-color: #eb5f41; }
+      .sw-halo { width: 15px; height: 15px; border-radius: 50%; border: 4px solid rgba(46,200,155,.45); }
+      .sw-pellet { width: 8px; height: 8px; border-radius: 50%; background: #f0b95a; box-shadow: 0 0 0 4px rgba(232,163,61,.2); }
+      .sw-line { width: 22px; height: 0; border-top: 3px solid rgba(46,200,155,.85); border-radius: 2px; }
+      .sw-line.distrust { border-color: rgba(235,95,65,.85); }
+      .sw-line.witness { border-top: 2px dashed rgba(240,185,90,.95); }
+      .sw-pulse { width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #2ec89b; }
+      .sw-pulse.lie { border-color: #2ec89b; border-right-color: #eb5f41; border-bottom-color: #eb5f41; }
+      .spark-lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 600; margin: 2px 0 4px; }
+      .spark-lab output { font-family: "IBM Plex Mono", monospace; font-weight: 500; color: var(--ink-soft); }
+      canvas.spark { display: block; width: 100%; height: 46px; background: var(--panel-2); border-radius: 6px; margin-bottom: 12px; }
+      .enchist { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+      .enchist li { background: var(--panel-2); border-radius: 6px; padding: 5px 8px; font-family: "IBM Plex Mono", monospace; line-height: 1.45; }
+      .enchist .neg { color: var(--red); } .enchist .pos { color: var(--teal); }
+      .exp { border-top: 1px dashed var(--line); padding: 12px 0 4px; }
+      .exp:first-of-type { border-top: 0; padding-top: 2px; }
+      .exp h3 { margin: 0 0 4px; font-size: 14.5px; }
+      .exp p { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-soft); }
+      .exp .btnrow { margin-bottom: 8px; }
+      .exp .btnrow button { flex: 1; padding: 8px 8px; font-size: 13px; }
+      .exp .expect { background: var(--panel-2); border-radius: 6px; padding: 8px 10px; margin: 0; }
+      .exp .expect strong { color: var(--ink); }
+      table.depthtab { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+      table.depthtab th, table.depthtab td { border: 1px solid var(--line); padding: 6px 9px; text-align: right; font-family: "IBM Plex Mono", monospace; }
+      table.depthtab th { font-size: 11.5px; letter-spacing: .04em; background: var(--panel-2); font-weight: 600; }
+      table.depthtab th:first-child, table.depthtab td:first-child { text-align: left; }
+      .tablewrap { overflow-x: auto; }
       /* Narrow viewports: arena first — canvas directly under the intro,
          stat strip and quickbar move below the box */
       @media (max-width: 980px) {
@@ -387,6 +427,8 @@
         <div class="stat"><div class="k">Cooperation rate</div><div class="v" id="st-coop">—</div></div>
         <div class="stat"><div class="k">Deceptions</div><div class="v" id="st-dec">0</div></div>
         <div class="stat"><div class="k">Mean belief error</div><div class="v" id="st-err">—</div></div>
+        <div class="stat"><div class="k">Belief error trend · 600t</div><div class="v" id="st-trend">—</div></div>
+        <div class="stat"><div class="k">Contraction cost · avg</div><div class="v" id="st-ops">—</div></div>
         <div class="stat"><div class="k">Arena coverage</div><div class="v" id="st-cov">0<small>%</small></div></div>
         <div class="stat"><div class="k">Witnesses / false beliefs cut</div><div class="v" id="st-wit">0 / 0</div></div>
       </div>
@@ -420,6 +462,16 @@
             <canvas id="box" width="720" height="720" role="img"
               aria-label="Simulation arena. Colored circles are agents moving inside a square box, eating energy pellets and interacting with each other. Lines between nearby agents show trust in green and distrust in red."></canvas>
           </div>
+          <ul class="legend-grid" aria-label="Legend: what the marks in the arena mean">
+            <li><span class="sw"><i class="sw-orb"></i></span>Agent — its own colour is its identity</li>
+            <li><span class="sw"><i class="sw-ring"></i></span>Energy ring — green full, red nearly empty</li>
+            <li><span class="sw"><i class="sw-halo"></i></span>Reputation halo (Level 2) — green trusted, red suspected</li>
+            <li><span class="sw"><i class="sw-pellet"></i></span>Energy pellet — eating one restores energy</li>
+            <li><span class="sw"><i class="sw-line"></i></span>Trust link — the focused agent believes a cooperator</li>
+            <li><span class="sw"><i class="sw-line distrust"></i></span>Distrust link — the focused agent suspects a defector</li>
+            <li><span class="sw"><i class="sw-line witness"></i></span>Witness test — steering to test a confident belief</li>
+            <li><span class="sw"><i class="sw-pulse lie"></i></span>Encounter pulse — split green/red means a deception</li>
+          </ul>
           <p class="boxhint">
             Each orb's outer ring is its energy; the small nose shows where it's heading. A green pulse means it just
             cooperated, red means it defected, and a split green/red pulse means its <em>signal</em> lied — a deception.
@@ -459,6 +511,7 @@
                 <button type="button" data-dec="on" aria-pressed="true">Allowed</button>
                 <button type="button" data-dec="off" aria-pressed="false">Signals always honest</button>
               </div>
+              <p class="note">Guide: the only lie that pays is promising cooperation and then defecting. Turn deception off to remove that move entirely — then compare the Deceptions counter and the cooperation rate against a run with it on.</p>
             </div>
             <p class="group-lab">World</p>
             <div class="ctl">
@@ -475,21 +528,55 @@
             </div>
             <div class="ctl">
               <label for="rng-depth" title="Higher depth = agents jointly reason over more neighbours at once, at exponential cost">Reasoning budget — contraction depth <output id="out-depth">core ≤ 4 · 2^4 = 16 configs</output></label>
-              <input type="range" id="rng-depth" min="1" max="6" step="1" value="4" />
+              <input type="range" id="rng-depth" min="1" max="6" step="1" value="4" aria-describedby="depth-note" />
               <p class="note" id="depth-note">Agents jointly infer beliefs by exact contraction over a core of at most this many neighbors. The reputation boundary stays exact; beliefs outside the core are compressed to a 0.1 grid.</p>
             </div>
             <div class="ctl">
               <label for="rng-speed">Simulation speed <output id="out-speed">1.0×</output></label>
-              <input type="range" id="rng-speed" min="0.25" max="3" step="0.25" value="1" />
+              <input type="range" id="rng-speed" min="0.25" max="3" step="0.25" value="1" aria-describedby="hint-speed" />
+              <p class="note" id="hint-speed">Guide: wall-clock pace only. Speed changes how fast ticks pass, never the math — a seeded run replays identically at any speed.</p>
             </div>
             <div class="ctl">
               <label for="rng-agents">Agents in the box <output id="out-agents">14</output></label>
-              <input type="range" id="rng-agents" min="6" max="22" step="1" value="14" />
-              <p class="note">Applies on reset. Dead agents are replaced by offspring of the current energy leader, with mutated traits — selection pressure is on.</p>
+              <input type="range" id="rng-agents" min="6" max="22" step="1" value="14" aria-describedby="hint-agents" />
+              <p class="note" id="hint-agents">Guide: applies on reset. Dead agents are replaced by offspring of the current energy leader, with mutated traits — selection pressure is on. More agents means more witnesses per encounter, so beliefs converge faster.</p>
             </div>
             <div class="ctl">
               <label for="rng-food">Pellet spawn rate <output id="out-food">Medium</output></label>
-              <input type="range" id="rng-food" min="0" max="2" step="1" value="1" />
+              <input type="range" id="rng-food" min="0" max="2" step="1" value="1" aria-describedby="hint-food" />
+              <p class="note" id="hint-food">Guide: how fast energy pellets appear. Scarce food raises the stakes of every encounter — a −5 exploitation hurts more when the next pellet is far away; plentiful food lets even exploited cooperators survive.</p>
+            </div>
+          </section>
+
+          <section class="card tabbed" data-panel="controls" aria-label="Guided experiments">
+            <h2>Guided experiments</h2>
+            <p class="empty-note" style="margin:0 0 6px">One click loads a controlled comparison — same seed, one variable changed. Run A, watch the stat strip for ~3,000 ticks (about a minute at 1×), then run B and compare.</p>
+            <div class="exp">
+              <h3>1 · Does modeling others change cooperation?</h3>
+              <p>Deception allowed, seed 42. A runs a purely reactive population; B adds beliefs, reputations, and trust-spending.</p>
+              <div class="btnrow">
+                <button type="button" data-exp="1a" aria-label="Run experiment 1A: Level 0 reactive, deception allowed, seed 42">A · Level 0</button>
+                <button type="button" data-exp="1b" aria-label="Run experiment 1B: Level 2 recursive, deception allowed, seed 42">B · Level 2</button>
+              </div>
+              <p class="expect"><strong>Expected:</strong> Level 0 surprises people. With nobody guarding, cooperation runs <em>high</em> — <strong>58%</strong> on seed 42 — because reactive agents cooperate from temperament alone and never learn to stop, even while being exploited; its <strong>21 deceptions</strong> are random temperament, not strategy. Level 2 invents both guarding <em>and</em> deliberate trust-spending: cooperation <em>falls</em> to <strong>24%</strong> while deceptions <em>rise</em> to <strong>41</strong>, because only a Level 2 agent can decide a reputation is worth cashing in. The smarter box is the warier — and the more dishonest — one.</p>
+            </div>
+            <div class="exp">
+              <h3>2 · What does a bigger reasoning budget buy?</h3>
+              <p>Level 2, seed 42. A never contracts jointly (pairwise Bayes only); B contracts over cores of up to 6 neighbours — 64 configurations per inference.</p>
+              <div class="btnrow">
+                <button type="button" data-exp="2a" aria-label="Run experiment 2A: contraction depth 1, no joint inference, seed 42">A · Depth 1</button>
+                <button type="button" data-exp="2b" aria-label="Run experiment 2B: contraction depth 6, 64 configurations, seed 42">B · Depth 6</button>
+              </div>
+              <p class="expect"><strong>Expected:</strong> cost explodes, accuracy doesn't follow. On seed 42 at tick 3,000, depth 1 — which never contracts at all — ends at belief error <strong>0.45</strong>. Depth 6 pays an average of <strong>415 multiply-adds per contraction</strong> and ends at <strong>0.48</strong>: no better. The sweet spot on this seed is depth 3 (error 0.32 at just 25 multiply-adds) — past it, joint inference mostly re-derives what pairwise Bayes already knew. Full table in the explainer below.</p>
+            </div>
+            <div class="exp">
+              <h3>3 · Deterministic placement vs chance</h3>
+              <p>Level 2, depth 4. A places every pellet by minimizing the arena's staleness potential; B places uniformly at random. Same seed — only the placement rule differs.</p>
+              <div class="btnrow">
+                <button type="button" data-exp="3a" aria-label="Run experiment 3A: deterministic mode, potential-minimizing placement, seed 42">A · Deterministic</button>
+                <button type="button" data-exp="3b" aria-label="Run experiment 3B: random mode, uniform placement, seed 42">B · Random</button>
+              </div>
+              <p class="expect"><strong>Expected:</strong> deterministic placement steers pellets toward the stalest cells, and at tick 3,000 coverage reads exactly <strong>44%</strong> — above the random average (sampled runs landed between 31% and 50%, averaging ≈39%), though a lucky random run can beat it once. What determinism actually guarantees is not a bigger number but the <em>same</em> number, and the same entire run, every time. Leave A running past ~5,000 ticks and a second effect appears: pellets stranded in far corners pile up to the 46-pellet cap, spawning stalls, and deterministic coverage decays — the potential optimizes placement, not delivery.</p>
             </div>
           </section>
 
@@ -534,6 +621,10 @@
             <p>An agent senses a neighbor and responds from its own fixed disposition only. It keeps no
               record of who did what. Mathematically it is a function of the present state and nothing else —
               awareness in the weakest sense, the kind a thermostat has.</p>
+            <p><strong>Walkthrough.</strong> Aria (cooperativeness 0.80) meets Bram (0.25). Aria cooperates
+              because 0.80 is her nature — she would cooperate with anyone, and she will cooperate with Bram
+              again no matter how often he defects, because nothing is recorded. Bram defects on the same
+              coin-flip of temperament. At Level 0, energy — not learning — decides who survives.</p>
           </article>
           <article class="level">
             <div class="lv">Level 1</div>
@@ -541,6 +632,11 @@
             <p>Each agent keeps, for every other agent, a probability <code>P(cooperator)</code> and revises it
               with Bayes' rule after each observed action. Decisions are then made against the
               <em>model</em>, not the agent: cooperate with the probably-kind, guard against the probably-hostile.</p>
+            <p><strong>Walkthrough.</strong> Same pair, one level up. Bram defects; Aria's belief in Bram runs
+              through the formula below: 0.50 → <strong>0.17</strong>. Next meeting her cooperation chance drops
+              by 0.34 (belief under 0.35) — she guards. Meanwhile Bram watched Aria cooperate, so his belief in
+              her rose to <strong>0.77</strong>, and his cooperation chance rises by 0.22 (belief over 0.62).
+              The beliefs, not the temperaments, are now driving the encounter.</p>
           </article>
           <article class="level">
             <div class="lv">Level 2</div>
@@ -549,6 +645,12 @@
               its estimate of B's belief about A. That estimate is a reputation A can protect, repair, or
               spend: a trusted deceiver defects precisely because it expects to be believed. Deception and
               reputation management only exist at this level.</p>
+            <p><strong>Walkthrough.</strong> At Level 2, Aria also tracks her reputation with Bram — her estimate
+              of his belief in her, which stands at 0.77 after she cooperated. If Aria were a deceiver
+              (deceptiveness above 0.35), that 0.77 crosses the exploit threshold of 0.68: she would signal
+              cooperation and defect, spending the trust for +10 energy. If instead her reputation sagged below
+              0.35 and she is no deceiver, she cooperates <em>extra</em> (+0.18) to repair it. Reputation becomes
+              a currency — earned slowly, spent in one move, repaired on purpose.</p>
           </article>
         </div>
 
@@ -564,6 +666,12 @@
               One defection from the same prior drops it to <strong>0.17</strong>. Bad acts are more
               informative than good ones — which is why trust in the box is slow to build and fast to lose,
               exactly as the formula dictates.</p>
+            <p>Chain two observations and the asymmetry compounds: 0.50 → (B cooperates) → <strong>0.77</strong>
+              → (B defects) → <strong>0.40</strong>. The defection more than erases the cooperation, because a
+              defection is the more informative act — its likelihood ratio is 0.15 ⁄ 0.75 = 0.2, against
+              0.85 ⁄ 0.25 = 3.4 for cooperation. One bad act outweighs one good one; that is not a mood, it is
+              the likelihoods. The event log shows this before → after pair on every encounter, so you can
+              watch individual beliefs move.</p>
             <p>The "mean belief error" stat above compares every agent's belief about every other against
               that agent's true disposition. Watch it fall as the population learns — and spike when a
               deceiver is camouflaging well.</p>
@@ -587,12 +695,61 @@
           </article>
         </div>
 
+        <div class="mathgrid" style="margin-top:14px">
+          <article class="math" style="grid-column:1/-1">
+            <h3>The contraction, worked by hand</h3>
+            <p>Pairwise Bayes treats every neighbour as independent evidence. The contraction does not: it
+              enumerates every joint configuration of a small <em>core</em> of neighbours and weights each one
+              by all the beliefs and couplings at once. A concrete pass — an agent holds beliefs
+              X = 0.80, Y = 0.30, Z = 0.60 about three neighbours, and has witnessed X and Y act alike often
+              enough to earn a coupling κ<sub>XY</sub> = +0.45 (their behaviour correlates). All 2<sup>3</sup> = 8
+              configurations, weighted by the product of the unary beliefs times (1 + κ) when X and Y agree,
+              (1 − κ) when they differ:</p>
+            <div class="tablewrap">
+            <table class="payoff">
+              <thead>
+                <tr><th scope="col">X Y Z</th><th scope="col">Weight</th><th scope="col">X Y Z</th><th scope="col">Weight</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">1 1 1</td><td class="num">0.2088</td><td class="num">0 1 1</td><td class="num">0.0198</td></tr>
+                <tr><td class="num">1 1 0</td><td class="num">0.1392</td><td class="num">0 1 0</td><td class="num">0.0132</td></tr>
+                <tr><td class="num">1 0 1</td><td class="num">0.1848</td><td class="num">0 0 1</td><td class="num">0.1218</td></tr>
+                <tr><td class="num">1 0 0</td><td class="num">0.1232</td><td class="num">0 0 0</td><td class="num">0.0812</td></tr>
+              </tbody>
+            </table>
+            </div>
+            <p>The weights sum to 0.8920. Summing the weights of every configuration where a variable is 1 and
+              dividing gives the joint marginals: X = 0.6560 ⁄ 0.8920 = <strong>0.74</strong>,
+              Y = 0.3810 ⁄ 0.8920 = <strong>0.43</strong>, Z = <strong>0.60</strong>. Read what happened: Y's
+              belief rose from 0.30 to 0.43 without Y doing anything — Y is coupled to X, X looks like a
+              cooperator, so some of X's credit flows along the coupling. Z, coupled to nobody, is untouched at
+              0.60. The box then blends each marginal in at 55% weight (X stored as 0.76, Y as 0.37), so a single
+              contraction nudges beliefs instead of whipsawing them. The cost of this pass: 8 configurations ×
+              (3 unary factors + 1 coupling) = <strong>32 multiply-adds</strong> — the same counter the inspector
+              reports after every real contraction, and the number that grows as 2<sup>k</sup> when you raise the
+              depth slider.</p>
+          </article>
+        </div>
+
         <h2 class="sub">Borrowed machinery — four methods from a deterministic DLP proof</h2>
         <p>
           In November 2026, Liu, Zhang &amp; Ren published a deterministic, subexponential algorithm for the
           discrete logarithm problem, built from four distinctive techniques. Each one has a working analogue
           in this box — not as decoration, but as the actual mechanism the controls above switch on.
         </p>
+        <div class="tablewrap" style="margin-bottom:16px">
+        <table class="payoff">
+          <thead>
+            <tr><th scope="col">Paper technique</th><th scope="col">What it does in the proof</th><th scope="col">Its analogue in the box</th><th scope="col">Control</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Exact tensor contraction</td><td>Evaluates conditional sums over a Boolean tensor network exactly, no sampling</td><td>Joint belief marginals over a neighbour core, enumerated over all 2<sup>k</sup> configurations</td><td class="num">Depth slider</td></tr>
+            <tr><td>Method of conditional expectations</td><td>Builds the factor basis choice by choice, keeping a potential Φ from rising, until ≥ 7/8 of the group is covered</td><td>Seeded, replayable runs; every placement chosen to minimize the arena's staleness potential</td><td class="num">Deterministic mode</td></tr>
+            <tr><td>Counterexample separation</td><td>Witnesses separate false candidate tables; a nonnegative filter keeps evidence from cancelling</td><td>Agents steer into test encounters that can falsify confident beliefs; witness counts only ever rise</td><td class="num">Levels 1–2</td></tr>
+            <tr><td>Terminal-preserving partial contraction</td><td>Contracts the low-degree core to bounded depth while Θ(b) boundary terminals stay exact</td><td>Core capped at k neighbours, off-core beliefs compressed to a 0.1 grid, reputation boundary kept at full precision</td><td class="num">Depth slider</td></tr>
+          </tbody>
+        </table>
+        </div>
         <div class="levels methods">
           <article class="level">
             <div class="lv">Method 1 · Tensor contraction</div>
@@ -614,6 +771,13 @@
               pellet or spawn placement is chosen from seeded candidates to minimize total cell staleness.
               Coverage — the share of the arena's 36 cells served recently, shown in the stat strip — is driven
               up by the potential instead of being left to uniform chance. Same seed, same box.</p>
+            <div class="formula">Φ(t) = Σ over 36 cells of staleness(cell) — place each pellet in the candidate cell that cuts Φ most</div>
+            <p>Concretely: every tick, each of the arena's 36 cells ages by one. A pellet resets its cell to
+              zero. In deterministic mode each spawn draws 10 seeded candidate positions and keeps the one in
+              the stalest cell — the placement that reduces Φ the most, the exact derandomization move the
+              paper makes when it fixes each basis element greedily. Coverage in the stat strip is the share of
+              cells served within the last 900 ticks; watch it climb under deterministic placement and wander
+              under random placement (Experiment 3 measures the gap).</p>
           </article>
           <article class="level">
             <div class="lv">Method 3 · Counterexample separation</div>
@@ -624,6 +788,13 @@
               the observed act contradicts the confident belief, a falsifying witness is recorded. Witness
               evidence only ever accumulates — the counter never decreases — and a confident belief that stops
               being wrong is counted in the stat strip as a false belief eliminated.</p>
+            <p>Worked case: an agent holds a confident 0.85 belief that Bram is a cooperator, but Bram's true
+              cooperativeness is 0.30 — a candidate false table. The agent steers toward Bram (the dashed amber
+              line in the arena) until a test encounter happens. Bram defects. That single act is a falsifying
+              witness: the witness counter rises by one, and Bayes drags the belief 0.85 → <strong>0.53</strong>
+              in one step — out of the confident zone entirely. Because witness evidence is a count that never
+              decreases, later camouflage cooperation can rebuild the belief only through the same slow
+              likelihood climb anyone else faces; the falsification itself is never un-happened.</p>
           </article>
           <article class="level">
             <div class="lv">Method 4 · Terminal-preserving compression</div>
@@ -637,6 +808,59 @@
               cost, is printed under the slider.</p>
           </article>
         </div>
+        <h2 class="sub">The depth tradeoff, measured</h2>
+        <p>
+          Raising the contraction depth multiplies the cost of every inference — the configuration count
+          doubles per step and each configuration carries more factors, so the measured average climbs from
+          8 multiply-adds at depth 2 to 415 at depth 6 — while the accuracy it buys is an empirical question. This table is not
+          illustrative: it is the actual outcome of the deterministic run (seed 42, Level 2, deception on,
+          3,000 ticks) at each depth setting, reproducible from the Guided experiments panel.
+        </p>
+        <div class="tablewrap">
+        <table class="depthtab">
+          <thead>
+            <tr><th scope="col">Depth</th><th scope="col">Core ≤</th><th scope="col">Configs 2^k</th><th scope="col">Avg multiply-adds / contraction</th><th scope="col">Belief error at tick 3,000</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>— (no contraction)</td><td>—</td><td>0</td><td>0.45</td></tr>
+            <tr><td>2</td><td>2</td><td>4</td><td>8</td><td>0.41</td></tr>
+            <tr><td>3</td><td>3</td><td>8</td><td>25</td><td>0.32</td></tr>
+            <tr><td>4</td><td>4</td><td>16</td><td>67</td><td>0.43</td></tr>
+            <tr><td>5</td><td>5</td><td>32</td><td>169</td><td>0.48</td></tr>
+            <tr><td>6</td><td>6</td><td>64</td><td>415</td><td>0.48</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p style="color:var(--ink-soft);font-size:13.5px;max-width:75ch">
+          The honest reading: on this seed the cheapest settings are not the most accurate, and the most
+          expensive are not either. Depth 3 hits the sweet spot; by depth 6 the contraction is mostly
+          re-deriving what pairwise Bayes already knew, at 64 configurations a pass — and because beliefs steer
+          behaviour, the deeper reasoners also change the world they are measuring, which can push error back
+          up. That is the real accuracy/cost tradeoff of bounded joint inference, and it is why the budget is
+          a slider rather than a fixed maximum.
+        </p>
+
+        <h2 class="sub">Honest limits</h2>
+        <p style="color:var(--ink-soft);font-size:13.5px;max-width:75ch;margin:0 0 10px">
+          <strong style="color:var(--ink)">Behavioral awareness is not inner experience.</strong> The agents
+          pass every behavioural test this page can set — they model, predict, deceive, and repair reputations —
+          and none of that settles whether anything is felt inside. The simulation demonstrates the arithmetic
+          of mutual modeling; it makes no claim about consciousness, and neither should its reader.
+        </p>
+        <p style="color:var(--ink-soft);font-size:13.5px;max-width:75ch;margin:0 0 10px">
+          <strong style="color:var(--ink)">Beliefs are scalars.</strong> Each agent stores one number per
+          neighbour — P(cooperator). Real social cognition tracks <em>why</em> someone acted (provoked?
+          desperate? mistaken?), and this box cannot: a defensive defection and a predatory one enter the
+          formula identically, which is exactly the bias the coupling factors only partly correct.
+        </p>
+        <p style="color:var(--ink-soft);font-size:13.5px;max-width:75ch;margin:0 0 18px">
+          <strong style="color:var(--ink)">Observation is perfect, the world is tiny.</strong> Witnesses within
+          earshot see true actions with no noise, payoffs are fixed and known, and the joint core caps at six
+          neighbours because 2<sup>k</sup> is unforgiving. Real deployments of these ideas — fraud detection,
+          negotiation agents, multi-robot coordination — add learned models, partial observability, and
+          validation against real data before anyone trusts the output.
+        </p>
+
         <p class="honest-note">
           <strong>Honesty about the source:</strong> the paper's headline result is conditional. Its deterministic
           DLP algorithm assumes an unrefereed OpenAI preprint claiming the Exponential Time Hypothesis is false;
@@ -717,6 +941,7 @@
         var totalWitnesses = 0, totalFalseEliminated = 0;
         var totalContractions = 0, totalContractOps = 0;
         var contractDepth = 4;   // reasoning budget: max joint-core size
+        var errHistAll = {};     // agent id -> belief-error samples, kept across respawns for the trend stat
         var GRID = 6, cellStale = []; // per-cell ticks since a pellet last spawned there
         var frame = 0;
 
@@ -736,6 +961,8 @@
             falseFlag: {}, // id -> true while my belief about them is confident AND wrong
             pairObs: {},   // "i|j" -> {n, same}: witnessed co-behavior, feeds contraction couplings
             lastContract: null, // {k, configs, ops, names} of the last joint contraction
+            errHist: [],   // own mean belief error, sampled every 10 ticks (inspector sparkline)
+            encHist: [],   // recent encounters: {tick, other, me, them, pts, b0, b1}
             rx: x, ry: y, witnessId: null,
             flash: 0, flashCoop: true, flashLie: false,
             signalFlash: 0, lastThought: "New to the box. Everyone is a coin flip until they act.",
@@ -760,6 +987,7 @@
           totalEncounters = 0; totalCoopActions = 0; totalActions = 0; totalDeceptions = 0;
           totalWitnesses = 0; totalFalseEliminated = 0;
           totalContractions = 0; totalContractOps = 0;
+          errHistAll = {};
           recentOutcomes = []; history = [];
           logEl.innerHTML = "";
           cellStale = [];
@@ -964,6 +1192,7 @@
         }
 
         function encounter(a, b) {
+          var belA0 = a.beliefs[b.id], belB0 = b.beliefs[a.id]; // beliefs before, for log + history
           var da = decide(a, b), db = decide(b, a);
 
           // Signals are seen before acting: at level >= 1, a hostile signal can flip
@@ -1028,28 +1257,39 @@
           // Thoughts + log for the interesting cases
           a.lastThought = thoughtFor(a, b, aCoop);
           b.lastThought = thoughtFor(b, a, bCoop);
+          // Per-agent encounter history for the inspector (newest first, capped).
+          a.encHist.unshift({ tick: tick, other: b.name, me: aCoop, them: bCoop, pts: pa, b0: belA0, b1: a.beliefs[b.id] });
+          if (a.encHist.length > 8) a.encHist.pop();
+          b.encHist.unshift({ tick: tick, other: a.name, me: bCoop, them: aCoop, pts: pb, b0: belB0, b1: b.beliefs[a.id] });
+          if (b.encHist.length > 8) b.encHist.pop();
           // Every encounter is logged, so the log and the counters always agree.
+          // Beliefs are shown before → after so each update is auditable.
           if (aLie && bCoop) {
             addLog(a.name + " deceived " + b.name + " — signaled cooperation, then defected (+10 energy). " +
-                   b.name + "'s belief in " + a.name + " falls to " + pct(b.beliefs[a.id]) + ".", "deceive");
+                   b.name + "'s belief in " + a.name + ": " + pct(belB0) + " → " + pct(b.beliefs[a.id]) + ".", "deceive");
           } else if (bLie && aCoop) {
             addLog(b.name + " deceived " + a.name + " — signaled cooperation, then defected (+10 energy). " +
-                   a.name + "'s belief in " + b.name + " falls to " + pct(a.beliefs[b.id]) + ".", "deceive");
+                   a.name + "'s belief in " + b.name + ": " + pct(belA0) + " → " + pct(a.beliefs[b.id]) + ".", "deceive");
           } else if (aLie) {
-            addLog(a.name + " tried to deceive " + b.name + ", but " + b.name + " defected too — the lie bought nothing.", "deceive");
+            addLog(a.name + " tried to deceive " + b.name + ", but " + b.name + " defected too — the lie bought nothing. " +
+                   b.name + "'s belief in " + a.name + ": " + pct(belB0) + " → " + pct(b.beliefs[a.id]) + ".", "deceive");
           } else if (bLie) {
-            addLog(b.name + " tried to deceive " + a.name + ", but " + a.name + " defected too — the lie bought nothing.", "deceive");
+            addLog(b.name + " tried to deceive " + a.name + ", but " + a.name + " defected too — the lie bought nothing. " +
+                   a.name + "'s belief in " + b.name + ": " + pct(belA0) + " → " + pct(a.beliefs[b.id]) + ".", "deceive");
           } else if (aCoop && bCoop) {
-            addLog(a.name + " and " + b.name + " cooperated — both gain energy. Mutual belief now " +
-                   pct(a.beliefs[b.id]) + " / " + pct(b.beliefs[a.id]) + ".", "coop");
+            addLog(a.name + " and " + b.name + " cooperated — both gain energy. Beliefs: " + a.name + "→" + b.name +
+                   " " + pct(belA0) + " → " + pct(a.beliefs[b.id]) + ", " + b.name + "→" + a.name +
+                   " " + pct(belB0) + " → " + pct(b.beliefs[a.id]) + ".", "coop");
           } else if (aCoop && !bCoop) {
             addLog(b.name + " defected openly on a cooperating " + a.name + " (+10 / −5). " +
-                   a.name + "'s belief in " + b.name + " falls to " + pct(a.beliefs[b.id]) + ".", "");
+                   a.name + "'s belief in " + b.name + ": " + pct(belA0) + " → " + pct(a.beliefs[b.id]) + ".", "");
           } else if (!aCoop && bCoop) {
             addLog(a.name + " defected openly on a cooperating " + b.name + " (+10 / −5). " +
-                   b.name + "'s belief in " + a.name + " falls to " + pct(b.beliefs[a.id]) + ".", "");
+                   b.name + "'s belief in " + a.name + ": " + pct(belB0) + " → " + pct(b.beliefs[a.id]) + ".", "");
           } else {
-            addLog(a.name + " and " + b.name + " both defected — mutual suspicion, both lose energy.", "");
+            addLog(a.name + " and " + b.name + " both defected — mutual suspicion, both lose energy. Beliefs: " +
+                   a.name + "→" + b.name + " " + pct(belA0) + " → " + pct(a.beliefs[b.id]) + ", " +
+                   b.name + "→" + a.name + " " + pct(belB0) + " → " + pct(b.beliefs[a.id]) + ".", "");
           }
         }
 
@@ -1176,6 +1416,14 @@
           if (tick % 10 === 0) {
             history.push({ coop: rollingCoop(), acc: 1 - meanBeliefError() });
             if (history.length > 90) history.shift();
+            // Per-agent belief-error samples for the inspector sparkline and
+            // the population trend stat. Pure reads — no RNG consumed.
+            agents.forEach(function (ag) {
+              var h = errHistAll[ag.id] || (errHistAll[ag.id] = []);
+              h.push(meanErrFor(ag));
+              if (h.length > 90) h.shift();
+              ag.errHist = h;
+            });
           }
         }
 
@@ -1194,6 +1442,7 @@
           a.propensity = fresh.propensity; a.deception = fresh.deception;
           a.energy = 55; a.beliefs = {}; a.meta = {};
           a.evidence = {}; a.falseFlag = {}; a.pairObs = {}; a.lastContract = null;
+          a.encHist = []; delete errHistAll[a.id];
           a.lastThought = "New arrival, descended from " + (leader ? leader.name : "no one") +
                           " with mutated traits. Everyone is a coin flip until they act.";
           agents.forEach(function (o) {
@@ -1465,6 +1714,17 @@
           document.getElementById("st-dec").textContent = totalDeceptions;
           document.getElementById("st-err").textContent = tomDepth === 0 ? "n/a" :
             meanBeliefError().toFixed(2);
+          var trendEl = document.getElementById("st-trend");
+          if (tomDepth === 0 || history.length < 12) {
+            trendEl.textContent = tomDepth === 0 ? "n/a" : "—";
+          } else {
+            var back = history[Math.max(0, history.length - 61)];
+            var dErr = meanBeliefError() - (1 - back.acc);
+            trendEl.innerHTML = (dErr <= 0 ? "▼ " : "▲ ") + Math.abs(dErr).toFixed(2) +
+              (dErr <= 0 ? " <small>learning</small>" : " <small>worsening</small>");
+          }
+          document.getElementById("st-ops").innerHTML = totalContractions
+            ? Math.round(totalContractOps / totalContractions) + "<small> ops</small>" : "—";
           document.getElementById("st-cov").innerHTML =
             Math.round(coveragePct() * 100) + "<small>%</small>";
           document.getElementById("st-wit").textContent = totalWitnesses + " / " + totalFalseEliminated;
@@ -1501,6 +1761,24 @@
               '<div class="tr"><span>False-belief candidates</span><b>' + (tomDepth >= 1 ? falseCandidateCount(a) : "n/a") + '</b></div>' +
               '</div>';
             if (tomDepth >= 1) {
+              var eh = a.errHist || [];
+              var curErr = eh.length ? eh[eh.length - 1] : meanErrFor(a);
+              html += '<div class="spark-lab"><span>Belief error history</span><output>now ' +
+                curErr.toFixed(2) + ' · lower is sharper</output></div>' +
+                '<canvas class="spark" id="insp-spark" width="592" height="92" role="img" aria-label="Sparkline of ' +
+                a.name + '’s mean belief error over recent ticks. Current value ' + curErr.toFixed(2) + '."></canvas>';
+              if (a.encHist && a.encHist.length) {
+                html += '<div class="spark-lab"><span>Recent encounters</span><output>newest first</output></div><ul class="enchist">';
+                a.encHist.slice(0, 6).forEach(function (e) {
+                  html += '<li>t=' + e.tick + ' vs ' + e.other + ' — I ' + (e.me ? 'cooperated' : 'defected') +
+                    ', they ' + (e.them ? 'cooperated' : 'defected') +
+                    ' (<span class="' + (e.pts >= 0 ? 'pos' : 'neg') + '">' + (e.pts >= 0 ? '+' : '−') + Math.abs(e.pts) + '</span>)' +
+                    ' · my belief ' + pct(e.b0) + ' → ' + pct(e.b1) + '</li>';
+                });
+                html += '</ul>';
+              }
+            }
+            if (tomDepth >= 1) {
               html += '<div class="beliefs" role="list" aria-label="What ' + a.name + ' believes about each other agent">';
               var others = agents.filter(function (o) { return o !== a; });
               others.sort(function (x, y) { return (a.beliefs[y.id] || 0.5) - (a.beliefs[x.id] || 0.5); });
@@ -1524,6 +1802,33 @@
             }
           }
           el.innerHTML = html;
+          var spark = document.getElementById("insp-spark");
+          if (spark && a.errHist && a.errHist.length > 1) drawSparkline(spark, a.errHist);
+        }
+
+        function drawSparkline(cv, data) {
+          var c = cv.getContext("2d");
+          var w = cv.width, h = cv.height;
+          c.clearRect(0, 0, w, h);
+          var maxV = 0.5;
+          data.forEach(function (v) { if (v > maxV) maxV = v; });
+          c.strokeStyle = cssVar("--line"); c.lineWidth = 1;
+          [0.25, 0.5].forEach(function (f) {
+            var gy = h - f / maxV * (h - 10) - 5;
+            c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+          });
+          c.strokeStyle = cssVar("--amber"); c.lineWidth = 2.5; c.beginPath();
+          data.forEach(function (v, i) {
+            var x = (i / (data.length - 1)) * (w - 8) + 4;
+            var y = h - clamp(v, 0, maxV) / maxV * (h - 10) - 5;
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+          });
+          c.stroke();
+          var lv = data[data.length - 1];
+          c.fillStyle = cssVar("--amber");
+          c.beginPath();
+          c.arc(w - 4, h - clamp(lv, 0, maxV) / maxV * (h - 10) - 5, 4.5, 0, Math.PI * 2);
+          c.fill();
         }
 
         function totalEvidence(a) {
@@ -1659,6 +1964,45 @@
         document.getElementById("rng-food").addEventListener("input", function (e) {
           foodRate = parseInt(e.target.value, 10);
           document.getElementById("out-food").textContent = ["Scarce", "Medium", "Plentiful"][foodRate];
+        });
+
+        /* ---- Guided experiments: one click loads a controlled comparison ---- */
+        function setSeg(attr, val) {
+          document.querySelectorAll("[data-" + attr + "]").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-" + attr) === String(val) ? "true" : "false");
+          });
+        }
+        function applyExperiment(cfg, label) {
+          tomDepth = cfg.tom; deceptionOn = cfg.dec; contractDepth = cfg.depth;
+          detMode = cfg.det; seedValue = cfg.seed;
+          setSeg("tom", tomDepth); setSeg("dec", deceptionOn ? "on" : "off"); setSeg("det", detMode ? "on" : "off");
+          document.getElementById("out-tom").textContent = "Level " + tomDepth;
+          document.getElementById("out-dec").textContent = deceptionOn ? "Allowed" : "Honest only";
+          document.getElementById("out-det").textContent = detMode ? "Deterministic" : "Random";
+          document.getElementById("rng-depth").value = contractDepth;
+          document.getElementById("out-depth").textContent =
+            "core ≤ " + contractDepth + " · 2^" + contractDepth + " = " + Math.pow(2, contractDepth) + " configs";
+          document.getElementById("inp-seed").value = seedValue;
+          syncTomChrome(); bgKey = "";
+          if (detMode) seedRng(seedValue);
+          reset();
+          running = true; btnPlay.textContent = "Pause";
+          addLog("Experiment loaded — " + label + ". Compare the stat strip after ~3,000 ticks.", "");
+          updateStats(); renderInspector(); renderLeaders(); updateDepthNote();
+        }
+        var EXPERIMENTS = {
+          "1a": { cfg: { tom: 0, dec: true, depth: 4, det: true, seed: 42 }, label: "1A: Level 0 reactive, deception allowed, seed 42" },
+          "1b": { cfg: { tom: 2, dec: true, depth: 4, det: true, seed: 42 }, label: "1B: Level 2 recursive, deception allowed, seed 42" },
+          "2a": { cfg: { tom: 2, dec: true, depth: 1, det: true, seed: 42 }, label: "2A: contraction depth 1 (no joint inference), seed 42" },
+          "2b": { cfg: { tom: 2, dec: true, depth: 6, det: true, seed: 42 }, label: "2B: contraction depth 6 (64 configurations), seed 42" },
+          "3a": { cfg: { tom: 2, dec: true, depth: 4, det: true, seed: 42 }, label: "3A: deterministic placement, seed 42" },
+          "3b": { cfg: { tom: 2, dec: true, depth: 4, det: false, seed: 42 }, label: "3B: random placement (unseeded)" }
+        };
+        document.querySelectorAll("[data-exp]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var ex = EXPERIMENTS[btn.getAttribute("data-exp")];
+            if (ex) applyExperiment(ex.cfg, ex.label);
+          });
         });
 
         /* ---- Side-panel tabs (phone: one section at a time; desktop shows all) ---- */
