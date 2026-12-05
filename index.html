@@ -1,10 +1,43 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Math Simulation</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b0f17;color:#e6edf3;max-width:640px;margin:12vh auto;padding:0 20px}
-a{display:block;padding:18px 20px;margin:14px 0;border:1px solid #26314a;border-radius:12px;color:#e6edf3;text-decoration:none;background:#111827}
-a:hover{border-color:#3b82f6}h1{font-size:28px}p{color:#9aa7bd;line-height:1.5}b{font-size:18px}</style></head>
-<body><h1>Math Simulation</h1><p>Mathematical agents that model each other — beliefs, reputation, deception.</p>
-<a href="fraud-box.html"><b>Fraud Box</b><p>Trust &amp; deception simulator: bust-out fraudsters vs a Bayesian detector with probe transactions.</p></a>
-<a href="box-simulation.html"><b>The Box Simulation</b><p>Theory-of-mind agents in a box: reactive, modeling, and recursive awareness.</p></a>
+<title>Math Simulation — agents that model each other</title>
+<meta name="description" content="Interactive mathematical agent simulations: Bayesian trust beliefs, reputation, deception, theory of mind, deterministic seeded replay.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(1100px 600px at 50% -10%,#16233d,#0b0f17 60%);color:#e6edf3;max-width:760px;margin:0 auto;padding:9vh 20px 60px}
+h1{font-size:40px;margin:0 0 8px;letter-spacing:-.5px}
+.sub{color:#9aa7bd;line-height:1.6;font-size:17px;margin:0 0 34px}
+a.card{display:block;padding:22px 24px;margin:16px 0;border:1px solid #26314a;border-radius:16px;color:#e6edf3;text-decoration:none;background:linear-gradient(180deg,#121b2e,#0e1524);transition:border-color .15s,transform .15s}
+a.card:hover{border-color:#3b82f6;transform:translateY(-2px)}
+a.card b{font-size:21px}
+a.card p{color:#9aa7bd;line-height:1.55;margin:8px 0 0}
+.tag{display:inline-block;font-size:12px;color:#7db4ff;border:1px solid #2b4470;border-radius:999px;padding:2px 10px;margin:12px 6px 0 0}
+.stats{color:#c9d6ea;font-size:14px;margin-top:14px;line-height:1.7}
+.stats b{color:#fff}
+.foot{color:#6b7a90;font-size:14px;line-height:1.6;margin-top:36px}
+.foot a{color:#7db4ff}
+</style></head>
+<body>
+<h1>Math Simulation</h1>
+<p class="sub">Mathematical agents that are aware of each other — Bayesian beliefs, reputation,
+deception, and deterministic replay. Two interactive simulations and the research notes behind them.</p>
+
+<a class="card" href="fraud-box.html"><b>Fraud Box — Trust &amp; Deception Simulator</b>
+<p>A marketplace where bust-out fraudsters farm trust to raise their transaction limit, then cash out
+and re-enter fresh. You run the detector: complaint rules, Bayesian P(honest) per account, or
+Bayes plus probe transactions that force evidence before limits grow.</p>
+<div class="stats">Seed 42, 4,000 ticks — rules lose <b>$1,681</b> (36% caught) · Bayes loses <b>$834</b>
+(57%, zero false positives) · Bayes + probes loses <b>$1,039</b> (56%). Probes buy evidence; evidence is not free.</div>
+<span class="tag">Bayesian beliefs</span><span class="tag">bust-out fraud</span><span class="tag">probe transactions</span><span class="tag">collusion rings</span></a>
+
+<a class="card" href="box-simulation.html"><b>The Box Simulation</b>
+<p>Agents forage and meet in prisoner's-dilemma encounters. Switch theory-of-mind depth:
+reactive, models others, or recursive — modeling others modeling it. Joint beliefs by exact
+tensor contraction, witness-seeking to falsify confident beliefs, seeded deterministic mode.</p>
+<span class="tag">theory of mind</span><span class="tag">tensor contraction</span><span class="tag">derandomization</span><span class="tag">deceptive signaling</span></a>
+
+<p class="foot">Research notes: <a href="https://github.com/instafire/math-simulation/tree/main/research">close readings of math/physics papers</a> —
+the deterministic discrete-logarithm paper whose methods power the Box's belief engine, and a
+fourteen-document corpus studied and not adopted. Source: <a href="https://github.com/instafire/math-simulation">github.com/instafire/math-simulation</a> · MIT</p>
 </body></html>
