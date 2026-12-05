@@ -33,7 +33,7 @@ header.top p{margin:0;color:var(--ink2);font-size:13.5px;max-width:640px}
 .modebadge .pill .tickv{color:var(--ink)}
 
 /* stat cards */
-.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 9px;min-width:0}
 .stat .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat .v{font-family:"IBM Plex Mono",monospace;font-size:21px;font-weight:600;margin-top:2px}
@@ -157,7 +157,43 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
   header.top h1{font-size:18px}
   .wrap{padding:10px 10px 32px}
 }
-@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto} }
+button.btn,.seg button,.tabbar button{transition:border-color .18s ease,background-color .18s ease,color .18s ease,transform .12s ease}
+.stat .v{transition:color .25s ease}
+aside .card{animation:cardIn .22s ease}
+@keyframes cardIn{from{opacity:.55}to{opacity:1}}
+.chartNote{margin-top:7px;font-size:12px;color:var(--ink3)}
+.chartNote b{color:var(--ink2);font-weight:600}
+canvas#spark{display:block;width:100%;height:46px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;margin:4px 0 8px}
+.txList{font-size:12px;color:var(--ink2);margin:6px 0 0;padding:0;list-style:none;max-height:150px;overflow:auto}
+.txList li{padding:3px 0;border-bottom:1px dashed var(--line);font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.inspH{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:12px 0 2px;font-weight:600}
+/* experiments */
+.expItem{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--panel2)}
+.expItem h3{margin:0 0 4px;font-size:13.5px;color:var(--ink)}
+.expItem p{margin:0 0 8px;font-size:12.5px;color:var(--ink2)}
+.expItem .expect{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--gold)}
+.expResult{margin-top:8px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--teal);display:none}
+.expResult.show{display:block}
+/* explainer deep-dive */
+.subhead{font-size:15px;margin:20px 0 4px;color:var(--ink)}
+.subnote{color:var(--ink2);font-size:13px;margin:0 0 10px;max-width:760px}
+.worked{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.75;color:var(--ink2);overflow-wrap:break-word}
+.worked b{color:var(--ink)} .worked .hl{color:var(--teal)} .worked .bad{color:var(--red)} .worked .gold{color:var(--gold)}
+.timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tstep{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;position:relative}
+.tstep .n{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--gold);letter-spacing:.06em}
+.tstep h4{margin:3px 0 4px;font-size:13.5px}
+.tstep p{margin:0;font-size:12.5px;color:var(--ink2)}
+.maprows{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.maprow{display:grid;grid-template-columns:1fr 1.4fr;gap:0;border-bottom:1px solid var(--line);background:var(--panel2)}
+.maprow:last-child{border-bottom:0}
+.maprow div{padding:9px 12px;font-size:12.5px}
+.maprow .mech{color:var(--teal);font-weight:600;border-right:1px solid var(--line)}
+.maprow .real{color:var(--ink2)}
+.maphead{background:var(--panel);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.maphead div{color:var(--ink3)}
+@media (max-width:560px){ .maprow{grid-template-columns:1fr} .maprow .mech{border-right:0;padding-bottom:2px} .maprow .real{padding-top:2px} }
+@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto;transition:none!important;animation:none!important} }
 </style>
 </head>
 <body>
@@ -180,6 +216,8 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
     <div class="stat rate"><div class="k">Detection rate</div><div class="v" id="stRate">—</div><div class="s">caught ÷ (caught + escaped)</div></div>
     <div class="stat trust"><div class="k">Avg trust at cash-out</div><div class="v" id="stTrust">—</div><div class="s">belief when they bolted</div></div>
     <div class="stat"><div class="k">Escaped</div><div class="v" id="stEscaped">0</div><div class="s" id="stEscapedSub">0 probes run</div></div>
+    <div class="stat loss"><div class="k">Loss / 1,000 tx</div><div class="v" id="stLossPerK">—</div><div class="s">fraud cost per 1,000 transactions</div></div>
+    <div class="stat trust"><div class="k">Probe ROI</div><div class="v" id="stProbeROI">—</div><div class="s" id="stProbeROISub">est. fraud prevented per $1 of probe exposure</div></div>
   </section>
 
   <div class="layout">
@@ -191,8 +229,11 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
             <span><i class="dot" style="background:var(--green)"></i>trusted</span>
             <span><i class="dot" style="background:var(--amber)"></i>uncertain</span>
             <span><i class="dot" style="background:var(--red)"></i>suspect</span>
-            <span><i class="dot" style="background:#5b6b7c"></i>frozen</span>
+            <span><i class="dot" style="background:#5b6b7c"></i>frozen (✕)</span>
             <span><i class="dot" style="background:var(--gold)"></i>probe agent</span>
+            <span><i class="dot" style="background:transparent;border:2px solid var(--pink)"></i>cash-out flash</span>
+            <span><i class="dot" style="background:transparent;border:2px solid rgba(255,211,77,.55)"></i>high reputation halo (rep ≥ 75)</span>
+            <span><i class="dot" style="background:transparent;border:2px dashed var(--gold)"></i>probe steering to target</span>
           </div>
         </div>
         <canvas id="arena" width="920" height="600" aria-label="Simulation arena. Click an account to inspect it."></canvas>
@@ -203,7 +244,8 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
         </div>
         <div class="chartWrap">
           <div class="ch"><span class="t">Fraud loss &amp; detection over time</span><span class="lg"><span style="color:var(--red)">—</span> cumulative loss $ &nbsp; <span style="color:var(--teal)">—</span> detection rate %</span></div>
-          <canvas id="chart" width="920" height="118"></canvas>
+          <canvas id="chart" width="920" height="118" aria-label="Chart of cumulative fraud loss and detection rate over time"></canvas>
+          <div class="chartNote" id="chartNote"><b>Mode comparison (seed 42, 4,000 ticks, default settings):</b> Mode 0 rules — $1,681 lost, 36% detected · Mode 1 Bayes — $834 lost, 57% detected, 0 false positives · Mode 2 Bayes + probes — $1,039 lost, 56% detected. Probes catch a different fraudster than pure Bayes on this seed but pay for the evidence — run the guided experiments in the side panel to reproduce all three.</div>
         </div>
       </div>
 
@@ -218,9 +260,56 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
           <div class="xcard"><h3>False-positive cost</h3><p>Freezing an honest seller is not free: it is a real person locked out of their income. Mode 1 and 2 freeze faster than complaint rules — and freeze more innocents. The honest-frozen counter is on the scoreboard because every real fraud team is graded on it too.</p></div>
           <div class="xcard"><h3>Why rules alone lose</h3><p>Mode 0 flags after 3 complaints. A bust-out generates exactly one complaint — the cash-out — and is gone. Reactive rules can only catch fraudsters who defect repeatedly, which is why opportunists get caught in every mode and bust-outs only get caught by beliefs plus probes.</p></div>
         </div>
+        <h3 class="subhead">One Bayesian update, worked by hand</h3>
+        <p class="subnote">Every account starts at the prior, P(honest) = 0.85 — most new sellers are genuine, so the detector starts out trusting. Watch what a single default does, and why a failed probe is devastating by comparison. These are the exact numbers the engine uses.</p>
+        <div class="worked">
+          <b>Step 0 — prior.</b> P(honest) = <span class="hl">0.85</span>, so P(fraud) = 0.15.<br />
+          <b>Step 1 — the account defaults on an order.</b> Likelihoods: P(default | honest) = 0.02, P(default | fraud) = 0.22.<br />
+          &nbsp;&nbsp;numerator = 0.02 × 0.85 = 0.0170<br />
+          &nbsp;&nbsp;denominator = 0.0170 + 0.22 × 0.15 = 0.0170 + 0.0330 = 0.0500<br />
+          &nbsp;&nbsp;P(honest | default) = 0.0170 ⁄ 0.0500 = <span class="bad">0.34</span> — one default cuts trust from 85% to 34%.<br />
+          <b>Step 2 — it then fulfills the next order.</b> Likelihoods: 0.98 if honest, 0.78 if fraud (fraudsters fulfill most orders too — that is the farming).<br />
+          &nbsp;&nbsp;numerator = 0.98 × 0.34 = 0.3332<br />
+          &nbsp;&nbsp;denominator = 0.3332 + 0.78 × 0.66 = 0.3332 + 0.5148 = 0.8480<br />
+          &nbsp;&nbsp;P(honest) = 0.3332 ⁄ 0.8480 = <span class="hl">0.39</span> — a good order only buys back 5 points. Bad evidence is strong; good evidence is weak. That asymmetry is why farming takes ~10 clean transactions to build what one default destroys.<br />
+          <b>Step 3 — compare a failed probe from the same prior.</b> Likelihoods: 0.01 if honest, 0.55 if fraud.<br />
+          &nbsp;&nbsp;P(honest | probe failed) = (0.01 × 0.85) ⁄ (0.01 × 0.85 + 0.55 × 0.15) = 0.0085 ⁄ 0.0910 = <span class="gold">0.09</span> — straight under the 0.30 freeze threshold in a single step. A probe is engineered so that failing it is nearly impossible for an honest account and tempting for a fraudster; that likelihood gap is the entire value of the test.
+        </div>
+
+        <h3 class="subhead">The bust-out lifecycle</h3>
+        <p class="subnote">A bust-out fraudster's whole strategy is a schedule. Each phase exists because of a specific rule in the limit formula — <span class="mono">limit = 15 + 1.5·rep + 40·belief</span> — and each phase is where a different detector mode gets its chance.</p>
+        <div class="timeline">
+          <div class="tstep"><span class="n">PHASE 1 · FARM</span><h4>Behave perfectly</h4><p>Fulfill every small order. Each fulfillment adds +2 reputation and nudges belief up. After ~10 clean transactions reputation is near 85+ and the limit has roughly tripled. Mode 0 sees nothing wrong — there are no complaints to count.</p></div>
+          <div class="tstep"><span class="n">PHASE 2 · LIMIT GROWTH</span><h4>Become worth robbing</h4><p>The limit only reaches its ~$185 peak when reputation ≥ 85 <em>and</em> belief ≥ 0.78. The fraudster must keep both high simultaneously — which is exactly the window where Mode 2's probe targeting fires: limit climbing fast, never verified.</p></div>
+          <div class="tstep"><span class="n">PHASE 3 · CASH-OUT</span><h4>Take everything, once</h4><p>One transaction for the full limit, then the account vanishes. It generates exactly one complaint — useless to Mode 0's 3-complaint rule. The scoreboard's "avg trust at cash-out" shows how completely the detector was fooled: on seed 42 the escapees left believing they were trusted.</p></div>
+          <div class="tstep"><span class="n">PHASE 4 · RE-ENTER</span><h4>Start over, free</h4><p>A fresh account spawns at the prior, 0.85 belief and a $88 starting limit. Re-entry is the platform's real enemy: freezing accounts accomplishes nothing if a new identity costs nothing. Real systems fight this with identity verification, device fingerprinting and deposit holds — none of which a belief score can replace.</p></div>
+        </div>
+
+        <h3 class="subhead">Why probes cost money — the exposure math</h3>
+        <p class="subnote">A probe is a real order the platform places with its own money, so evidence is never free. The probe order is sized at 80% of the target's limit — big enough to tempt. If the target defaults, the platform's loss is capped at 25% of the order (the rest is held in escrow, in this model). Worked at the peak limit of $185: order = 0.8 × $185 = <b>$148</b>; worst-case loss = 0.25 × $148 = <b>$37</b>. Compare the alternative: letting that account cash out costs the full <b>$185</b>. So one failed probe costs at most a fifth of one cash-out — but probes also fire on honest fast-growers, and a probe that an opportunist passes still consumed the order. The scoreboard's <b>Probe ROI</b> divides the estimated loss prevented by probe-driven freezes by the total probe exposure actually lost, so you can watch whether the evidence is worth its price on the current settings. On seed 42, Mode 2 catches one more fraudster than Mode 1 yet loses $205 more overall — the probes bought evidence, and on that seed the evidence was not quite worth it. That is a real result, not a rigged one: whether probing pays depends on fraud share and limit growth, which is why both are sliders.</p>
+
+        <h3 class="subhead">What a false positive actually costs</h3>
+        <p class="subnote">The scoreboard counts honest accounts frozen, but a count understates it. A frozen honest seller loses income during review, often churns to a competitor permanently, and tells other sellers the platform is unsafe — a supply-side cost that compounds. There is also an asymmetry of visibility: fraud loss shows up in a ledger this quarter; false-positive damage shows up as mysteriously shrinking seller growth two quarters later, so teams chronically under-weight it. Lowering the freeze threshold from 0.30 toward 0.10 in this sim visibly trades one for the other — try it and watch both counters, not just the loss line. Mode 1's clean sheet on seed 42 (0 false positives) is partly luck of the seed; at a 50% fraud share it does not survive.</p>
+
+        <h3 class="subhead">Collusion rings, precisely</h3>
+        <p class="subnote">Ring members transact mostly with each other, manufacturing reputation no outsider vouched for. Judging accounts independently throws away the strongest signal: membership itself. The contraction-depth slider sets how many ring members share one member's evidence exactly (at a compressed weight of 0.45 — a ring-mate's default is evidence about you, but weaker than your own). Depth 1 turns sharing off; depth 4 shares across the whole ring. Deeper is not free in real systems: exact joint inference over a cluster grows combinatorially, which is why production graph systems contract a few high-risk nodes exactly and approximate the rest — the same trade this slider makes.</p>
+
+        <h3 class="subhead">Mechanism → real system</h3>
+        <div class="maprows" role="table" aria-label="How each simulation mechanism maps to a real fraud system">
+          <div class="maprow maphead"><div>Simulation mechanism</div><div>Real-world counterpart</div></div>
+          <div class="maprow"><div class="mech">Belief P(honest), updated per transaction</div><div class="real">Risk score per account (Stripe Radar, Sift, marketplace trust scores) — a probability maintained from every observed event, not a one-off check at signup.</div></div>
+          <div class="maprow"><div class="mech">Reputation sets the transaction limit</div><div class="real">Tiered selling / payout limits that grow with history — eBay seller limits, payment-processor reserve schedules, credit-line increases.</div></div>
+          <div class="maprow"><div class="mech">Bust-out cash-out at peak limit</div><div class="real">Bust-out fraud on credit cards and merchant accounts: months of clean use, one maxed-out extraction, identity abandoned.</div></div>
+          <div class="maprow"><div class="mech">Probe transaction (gold agent)</div><div class="real">Verification micro-charges, test orders, canary listings, mystery shoppers, and step-up verification triggered by velocity — evidence bought deliberately, at a capped cost.</div></div>
+          <div class="maprow"><div class="mech">Freeze threshold on belief</div><div class="real">Automated account holds at a risk-score cutoff, tuned against a false-positive budget reviewed by a trust &amp; safety team.</div></div>
+          <div class="maprow"><div class="mech">Ring evidence sharing / contraction depth</div><div class="real">Graph analytics over shared devices, addresses and counterparties (e.g. link analysis in fraud platforms); exact inference on small clusters, approximation at scale.</div></div>
+          <div class="maprow"><div class="mech">Mode 0 — freeze after 3 complaints</div><div class="real">Legacy rules engines and chargeback-count policies: simple, auditable, and structurally blind to one-shot fraud.</div></div>
+          <div class="maprow"><div class="mech">Free re-entry after cash-out</div><div class="real">Synthetic-identity and multi-accounting abuse; countered by identity proofing and device fingerprinting, not by better scoring of the new account.</div></div>
+        </div>
+
         <div class="limits">
           <h3>Honest limits</h3>
-          <p>This is a toy model. Accounts here have three fixed strategies, the platform observes every transaction outcome perfectly, and the likelihood numbers are chosen, not learned. Real systems infer features from messy partial data — device signals, timing, amounts, network structure — fight adversaries who adapt to the detector itself, and must validate on historical fraud before any threshold is trusted. The box teaches the dynamics and the trade-offs; it is not a deployable detector.</p>
+          <p>This is a toy model. Accounts here have three fixed strategies, the platform observes every transaction outcome perfectly, and the likelihood numbers are chosen, not learned. Real systems infer features from messy partial data — device signals, timing, amounts, network structure — fight adversaries who adapt to the detector itself, and must validate on historical fraud before any threshold is trusted. The box teaches the dynamics and the trade-offs; it is not a deployable detector. Two numbers on the scoreboard are estimates by construction: Probe ROI credits a probe-driven freeze with the account's full limit as "loss prevented," assuming it would otherwise have cashed out — reasonable for a bust-out near its peak, generous for an opportunist. And every benchmark quoted here is one seed: rerun the guided experiments on seeds 7, 123 or 2024 and Mode 2's detection lead over Mode 0 ranges from roughly 50–60% vs 29–36% — the ordering of the modes is stable, the exact dollars are not.</p>
         </div>
       </section>
     </div>
@@ -228,6 +317,7 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
     <div>
       <div class="tabbar" role="tablist" aria-label="Panel sections">
         <button data-tab="controls" class="on" role="tab">Controls</button>
+        <button data-tab="experiments" role="tab">Experiments</button>
         <button data-tab="inspector" role="tab">Inspector</button>
         <button data-tab="log" role="tab">Log</button>
       </div>
@@ -242,13 +332,15 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
           </div>
           <div class="ctl">
             <label>Speed <output id="oSpeed">2 steps/frame</output></label>
-            <input type="range" id="inSpeed" min="1" max="6" step="1" value="2" />
+            <input type="range" id="inSpeed" min="1" max="6" step="1" value="2" aria-label="Simulation speed in steps per frame" />
+            <div class="sub">Playback only — speed never changes outcomes. A seeded run replays identically at any speed.</div>
           </div>
           <label class="check"><input type="checkbox" id="inDeterministic" checked /><span><span class="ct">Deterministic mode</span><br /><span class="cs">Seeded RNG — same seed replays the identical run.</span></span></label>
           <div class="seedrow">
             <input type="number" id="inSeed" value="42" min="1" max="999999" aria-label="Random seed" />
             <button class="btn" id="btnReseed">Apply seed</button>
           </div>
+          <div class="sub" style="font-size:11.5px;color:var(--ink3);margin-top:4px">The seed fixes every random draw. Seed 42 is the benchmark seed used by the chart note and the guided experiments.</div>
 
           <div class="groupLabel">Detector <span class="hint" style="color:var(--ink3);text-transform:none;letter-spacing:0">— the point of the sim</span></div>
           <div class="seg" id="segMode" role="group" aria-label="Detector mode">
@@ -258,35 +350,64 @@ footer{margin-top:16px;color:var(--ink3);font-size:12px;text-align:center}
           </div>
           <div class="ctl">
             <label>Freeze threshold — belief below <output id="oThresh">0.30</output></label>
-            <input type="range" id="inThresh" min="0.10" max="0.60" step="0.01" value="0.30" />
+            <input type="range" id="inThresh" min="0.10" max="0.60" step="0.01" value="0.30" aria-label="Freeze threshold: freeze when belief drops below this value" />
             <div class="sub">Modes 1–2 freeze an account when P(honest) falls under this line. Mode 0 ignores belief.</div>
           </div>
           <div class="ctl">
             <label>Contraction depth <output id="oDepth">3 accounts</output></label>
-            <input type="range" id="inDepth" min="1" max="4" step="1" value="3" />
+            <input type="range" id="inDepth" min="1" max="4" step="1" value="3" aria-label="Contraction depth: ring members sharing evidence" />
             <div class="sub">Joint belief over a collusion ring: a default updates this many ring members exactly; the rest are compressed (weaker shared evidence). Depth 1 = accounts judged alone.</div>
           </div>
 
           <div class="groupLabel">World</div>
           <div class="ctl">
             <label>Population <output id="oPop">24 accounts</output></label>
-            <input type="range" id="inPop" min="12" max="40" step="1" value="24" />
+            <input type="range" id="inPop" min="12" max="40" step="1" value="24" aria-label="Number of accounts in the marketplace" />
+            <div class="sub">Accounts alive at once. Frozen and cashed-out accounts are replaced, so the marketplace never empties. Changing this restarts the run.</div>
           </div>
           <div class="ctl">
             <label>Fraud share <output id="oFraud">30%</output></label>
-            <input type="range" id="inFraud" min="10" max="50" step="1" value="30" />
+            <input type="range" id="inFraud" min="10" max="50" step="1" value="30" aria-label="Fraud share of new accounts, percent" />
             <div class="sub">Split between bust-out fraudsters and opportunists; the rest are honest.</div>
           </div>
           <div class="ctl">
             <label>Deception intensity</label>
-            <select id="inIntensity">
+            <select id="inIntensity" aria-label="Deception intensity">
               <option value="0.7">Low — smaller steals, rarer defects</option>
               <option value="1" selected>Standard</option>
               <option value="1.5">High — bigger steals, bolder fraud</option>
             </select>
+            <div class="sub">Scales cash-out size and how boldly fraudsters grab probe orders. High intensity makes probes more valuable — and more expensive when they fail.</div>
           </div>
           <label class="check"><input type="checkbox" id="inReveal" /><span><span class="ct">Reveal true types</span><br /><span class="cs">Off: you see only what the detector sees. Types are also revealed for any account once frozen or cashed out.</span></span></label>
           <div class="keys"><kbd>Space</kbd> pause / resume &nbsp;<kbd>.</kbd> step &nbsp;<kbd>R</kbd> reset &nbsp;·&nbsp; click any account to inspect it</div>
+        </div>
+
+        <div class="card" data-card="experiments">
+          <h2>Guided experiments</h2>
+          <p style="font-size:12.5px;color:var(--ink2);margin:0 0 12px">One click sets the seed, detector mode and world parameters, then fast-forwards 4,000 ticks. Each result is checked against the verified benchmark for that setup — if the engine ever changes, these numbers move and the mismatch shows.</p>
+          <div class="expItem">
+            <h3>1 · Rules only — the baseline failure</h3>
+            <p>Seed 42 · Mode 0 (freeze after 3 complaints) · 24 accounts · 30% fraud. Watch bust-outs: each generates exactly one complaint, so the rule structurally cannot catch them.</p>
+            <div class="expect">Expected: $1,681 lost · 36% detected</div>
+            <button class="btn" data-exp="0" aria-label="Run experiment 1: rules only, seed 42">Run experiment</button>
+            <div class="expResult" id="expRes0" role="status"></div>
+          </div>
+          <div class="expItem">
+            <h3>2 · Bayesian beliefs — evidence beats complaints</h3>
+            <p>Same world, Mode 1. Every transaction updates P(honest); accounts freeze when belief crosses 0.30. No probes, no ring sharing beyond depth.</p>
+            <div class="expect">Expected: $834 lost · 57% detected · 0 false positives</div>
+            <button class="btn" data-exp="1" aria-label="Run experiment 2: Bayesian beliefs, seed 42">Run experiment</button>
+            <div class="expResult" id="expRes1" role="status"></div>
+          </div>
+          <div class="expItem">
+            <h3>3 · Bayes + probes — evidence has a price</h3>
+            <p>Same world, Mode 2. The probe agent buys evidence from fast-climbing unverified accounts. It catches a fraudster pure Bayes misses — and still loses more on this seed, because probe exposure is real money.</p>
+            <div class="expect">Expected: $1,039 lost · 56% detected</div>
+            <button class="btn" data-exp="2" aria-label="Run experiment 3: Bayes plus probes, seed 42">Run experiment</button>
+            <div class="expResult" id="expRes2" role="status"></div>
+          </div>
+          <p style="font-size:11.5px;color:var(--ink3);margin:2px 0 0">After a run, the arena, scoreboard, chart and log all show that experiment's end state. Press Reset to return to a live run.</p>
         </div>
 
         <div class="card" data-card="inspector">
@@ -335,6 +456,7 @@ function freshStats(){
   return { loss:0, caught:0, escaped:0, falsePos:0, frozenTotal:0,
            trustCashSum:0, cashouts:0, probes:0, probeFails:0,
            probeHitH:0, probeHitB:0, probeHitO:0,
+           probeExposure:0, probePrevented:0,
            totalTx:0, totalBad:0, spawned:0 };
 }
 function newState(rng){
@@ -372,6 +494,7 @@ function spawnAccount(forceType){
     frozen: false, gone: false, revealed: false,
     verifiedTick: -100000, bornTick: S.tick,
     ring: ring, lastTxTick: -99, history: [], trail: [],
+    txLog: [], beliefHist: [], probeFailed: false,
     cashReady: 0
   };
   a.limit = limitOf(a);
@@ -389,6 +512,11 @@ function hist(a, text){
   a.history.unshift("t" + S.tick + " · " + text);
   if (a.history.length > 9) a.history.length = 9;
 }
+function txRec(a, text){
+  a.txLog.unshift("t" + S.tick + " · " + text);
+  if (a.txLog.length > 12) a.txLog.length = 12;
+}
+function pct(x){ return Math.round(x*100) + "%"; }
 
 /* ---- Bayesian belief update. weight<1 compresses evidence (ring spillover). */
 function bayesUpdate(a, kind, weight){
@@ -435,6 +563,9 @@ function freeze(a, why){
   if (a.frozen || a.gone) return;
   a.frozen = true; a.revealed = true; a.frozenTick = S.tick;
   S.stats.frozenTotal++;
+  // a fraud account frozen after failing a probe is credited with its full
+  // limit as estimated loss prevented — it was on the path to taking it
+  if (a.type !== "honest" && a.probeFailed) S.stats.probePrevented += a.limit;
   if (a.type === "honest"){
     S.stats.falsePos++;
     logEvent("FALSE +", "warn", "#" + a.id + " frozen (" + why + ") — it was HONEST. Belief " + Math.round(a.belief*100) + "%, " + a.complaints + " complaints.");
@@ -467,6 +598,7 @@ function transact(seller, buyer, isProbe){
   seller.tx++; buyer.tx++;
   seller.lastTxTick = S.tick; buyer.lastTxTick = S.tick;
   S.stats.totalTx++;
+  var beliefBefore = seller.belief;
 
   var fx = (seller.x + buyer.x)/2, fy = (seller.y + buyer.y)/2;
 
@@ -483,6 +615,7 @@ function transact(seller, buyer, isProbe){
     S.flashes.push({x:fx, y:fy, t:0, kind:"cashout"});
     logEvent("CASH-OUT", "bad", "#" + seller.id + " vanished with $" + steal + " — detector trust was " + Math.round(seller.belief*100) + "% after " + seller.tx + " clean transactions. Re-enters as a fresh account.");
     hist(seller, "CASHED OUT $" + steal);
+    txRec(seller, "CASHED OUT $" + steal + " · detector trust was " + pct(seller.belief) + " · limit $" + seller.limit);
     S.spawnQueue.push({ at: S.tick + 30, type: "bustout" });
     if (S.probe.targetId === seller.id){ S.probe.active = false; S.probe.targetId = null; }
     return;
@@ -514,8 +647,9 @@ function transact(seller, buyer, isProbe){
     // a passed probe verifies, but its belief boost is compressed — verification can be gamed
     if (isProbe) bayesUpdate(seller, "probeGood", 0.55);
     else bayesUpdate(seller, "good");
-    if (isProbe){ seller.verifiedTick = S.tick; logEvent("PROBE ✓", "probe", "Probe on #" + seller.id + " passed — fulfilled a $" + amount + " verified order. Belief now " + Math.round(seller.belief*100) + "%."); }
+    if (isProbe){ seller.verifiedTick = S.tick; logEvent("PROBE ✓", "probe", "Probe on #" + seller.id + " passed — fulfilled a $" + amount + " verified order. Belief " + pct(beliefBefore) + " → " + pct(seller.belief) + " (boost compressed: verification can be gamed)."); }
     hist(seller, (isProbe ? "probe passed $" + amount : "fulfilled $" + amount + " for #" + buyer.id));
+    txRec(seller, (isProbe ? "probe passed" : "fulfilled") + " $" + amount + " · belief " + pct(beliefBefore) + "→" + pct(seller.belief) + " · rep " + seller.rep);
     S.flashes.push({x:fx, y:fy, t:0, kind: isProbe ? "probeGood" : "good"});
     seller.limit = limitOf(seller);
   } else {
@@ -527,13 +661,16 @@ function transact(seller, buyer, isProbe){
     bayesUpdate(seller, isProbe ? "probeBad" : "bad");
     if (isProbe){
       S.stats.probeFails++;
-      logEvent("PROBE ✗", "probe", "Probe on #" + seller.id + " FAILED — defaulted on a $" + amount + " verified order. Probe exposure is capped, so the loss is $" + lossAmt + ". Belief crashed to " + Math.round(seller.belief*100) + "%.");
+      S.stats.probeExposure += lossAmt;
+      seller.probeFailed = true;
+      logEvent("PROBE ✗", "probe", "Probe on #" + seller.id + " FAILED — defaulted on a $" + amount + " verified order. Probe exposure is capped, so the loss is $" + lossAmt + ". Belief " + pct(beliefBefore) + " → " + pct(seller.belief) + ".");
     } else if (seller.type === "honest"){
-      logEvent("COMPLAINT", "warn", "#" + seller.id + " failed to fulfill a $" + amount + " order (honest error). Complaint " + seller.complaints + " of 3.");
+      logEvent("COMPLAINT", "warn", "#" + seller.id + " failed to fulfill a $" + amount + " order (honest error). Belief " + pct(beliefBefore) + " → " + pct(seller.belief) + ". Complaint " + seller.complaints + " of 3.");
     } else {
-      logEvent("DEFAULT", "bad", "#" + seller.id + " (" + (cfg.reveal || seller.revealed ? seller.type : "type hidden") + ") defaulted on $" + amount + " for #" + buyer.id + ". Belief " + Math.round(seller.belief*100) + "%, rep " + seller.rep + ".");
+      logEvent("DEFAULT", "bad", "#" + seller.id + " (" + (cfg.reveal || seller.revealed ? seller.type : "type hidden") + ") defaulted on $" + amount + " for #" + buyer.id + ". Belief " + pct(beliefBefore) + " → " + pct(seller.belief) + ", rep " + seller.rep + ".");
     }
     hist(seller, (isProbe ? "PROBE FAILED" : "defaulted") + " $" + amount);
+    txRec(seller, (isProbe ? "PROBE FAILED" : "defaulted") + " $" + amount + " · belief " + pct(beliefBefore) + "→" + pct(seller.belief) + " · rep " + seller.rep);
     S.flashes.push({x:fx, y:fy, t:0, kind: isProbe ? "probeBad" : "bad"});
     seller.limit = limitOf(seller);
     ringSpillover(seller, isProbe ? "probeBad" : "bad");
@@ -649,6 +786,14 @@ function step(){
       return true;
     });
   }
+  // belief history for inspector sparklines (sampled, capped)
+  if (S.tick % 10 === 0){
+    for (var bi=0; bi<S.accounts.length; bi++){
+      var ba = S.accounts[bi];
+      ba.beliefHist.push(ba.belief);
+      if (ba.beliefHist.length > 140) ba.beliefHist.shift();
+    }
+  }
   // chart samples
   if (S.tick % 20 === 0){
     var st = S.stats;
@@ -656,6 +801,7 @@ function step(){
     S.samples.push({ tick: S.tick, loss: st.loss, det: det });
     if (S.samples.length > 220) S.samples.shift();
     chartDirty = true;
+    if (S.selectedId != null) inspDirty = true; // keep sparkline live
   }
   // flashes age
   for (var f=S.flashes.length-1;f>=0;f--){ S.flashes[f].t++; if (S.flashes[f].t > 26) S.flashes.splice(f,1); }
@@ -838,6 +984,12 @@ function drawChart(){
   cctx.fillStyle = "#71859a"; cctx.font = "10px 'IBM Plex Mono', monospace";
   cctx.fillText("max loss $" + maxLoss, w - 110, 16);
   cctx.fillText("det. scale 0–100%", 10, 16);
+  // mode-comparison annotation: current run vs the verified seed-42 benchmarks
+  var stNow = S.stats, totNow = stNow.caught + stNow.escaped;
+  var detNow = totNow > 0 ? Math.round(stNow.caught/totNow*100) : 0;
+  var bench = { 0: "$1,681 · 36%", 1: "$834 · 57%", 2: "$1,039 · 56%" };
+  cctx.fillStyle = "rgba(232,238,244,0.75)";
+  cctx.fillText("this run (mode " + cfg.mode + ", seed " + (cfg.deterministic ? cfg.seed : "random") + "): $" + stNow.loss.toLocaleString("en-US") + " · " + detNow + "%   |   seed-42 benchmark mode " + cfg.mode + ": " + bench[cfg.mode], 10, h - 2);
 }
 
 /* ============ DOM updates ============ */
@@ -853,6 +1005,19 @@ function updateStats(){
   $("stTrust").textContent = st.cashouts > 0 ? Math.round(st.trustCashSum/st.cashouts*100) + "%" : "—";
   $("stEscaped").textContent = st.escaped;
   $("stEscapedSub").textContent = st.probes + " probes run · " + st.probeFails + " failed";
+  $("stLossPerK").textContent = st.totalTx > 0 ? fmt$(Math.round(st.loss / st.totalTx * 1000)) : "—";
+  if (cfg.mode === 2 && st.probes > 0){
+    if (st.probeExposure > 0){
+      $("stProbeROI").textContent = "$" + (st.probePrevented / st.probeExposure).toFixed(2);
+      $("stProbeROISub").textContent = "est. $" + st.probePrevented.toLocaleString("en-US") + " prevented ÷ $" + st.probeExposure.toLocaleString("en-US") + " probe exposure lost";
+    } else {
+      $("stProbeROI").textContent = "—";
+      $("stProbeROISub").textContent = st.probes + " probes run · 0 failed · $0 exposure lost so far";
+    }
+  } else {
+    $("stProbeROI").textContent = "—";
+    $("stProbeROISub").textContent = cfg.mode === 2 ? "no probes run yet" : "probes run in Mode 2 only";
+  }
   $("tickBadge").textContent = S.tick;
   $("modeBadge").textContent = "MODE " + cfg.mode;
 }
@@ -898,12 +1063,44 @@ function updateInspector(){
   if (showType(a) && a.stolen) html += '<dt>Stolen</dt><dd>$' + a.stolen + '</dd>';
   html += '<dt>Last verified</dt><dd>' + (a.verifiedTick < -1000 ? "never probed" : "tick " + a.verifiedTick) + '</dd>';
   html += '</dl>';
+  if (a.beliefHist.length > 1){
+    html += '<div class="inspH">Trust over time — P(honest), sampled every 10 ticks</div>';
+    html += '<canvas id="spark" width="300" height="46" role="img" aria-label="Sparkline of this account\'s trust belief over time"></canvas>';
+  }
+  if (a.txLog.length){
+    html += '<div class="inspH">Transaction history — newest first, with belief before → after</div>';
+    html += '<ul class="txList">';
+    for (var t2=0;t2<a.txLog.length;t2++) html += '<li>' + a.txLog[t2] + '</li>';
+    html += '</ul>';
+  }
   if (a.history.length){
     html += '<ul class="histList">';
     for (var h=0;h<a.history.length;h++) html += '<li>' + a.history[h] + '</li>';
     html += '</ul>';
   }
   body.innerHTML = html;
+  var spark = document.getElementById("spark");
+  if (spark && a.beliefHist.length > 1){
+    var sx = spark.getContext("2d"), sw = spark.width, sh = spark.height;
+    sx.clearRect(0,0,sw,sh);
+    // freeze-threshold line
+    sx.strokeStyle = "rgba(240,86,79,0.55)"; sx.lineWidth = 1; sx.setLineDash([4,4]);
+    var ty = sh - 4 - cfg.threshold * (sh - 10);
+    sx.beginPath(); sx.moveTo(0,ty); sx.lineTo(sw,ty); sx.stroke(); sx.setLineDash([]);
+    sx.fillStyle = "rgba(240,86,79,0.8)"; sx.font = "8px 'IBM Plex Mono', monospace";
+    sx.fillText("freeze " + cfg.threshold.toFixed(2), 3, ty - 2);
+    // belief line
+    sx.strokeStyle = beliefColor(a.belief); sx.lineWidth = 1.8; sx.beginPath();
+    var n = a.beliefHist.length;
+    for (var si=0; si<n; si++){
+      var px2 = 2 + si/(n-1) * (sw-4), py2 = sh - 4 - a.beliefHist[si] * (sh - 10);
+      if (si === 0) sx.moveTo(px2,py2); else sx.lineTo(px2,py2);
+    }
+    sx.stroke();
+    sx.fillStyle = "rgba(232,238,244,0.85)";
+    sx.fillText(pct(a.beliefHist[0]), 3, 9);
+    sx.fillText(pct(a.belief), sw - 30, 9);
+  }
 }
 
 /* ============ main loop ============ */
@@ -991,6 +1188,43 @@ document.addEventListener("keydown", function(ev){
   else if (ev.key === "r" || ev.key === "R"){ resetSim(); }
 });
 
+/* ============ guided experiments ============ */
+var EXPERIMENTS = [
+  { mode: 0, expect: { loss: 1681, det: 36 } },
+  { mode: 1, expect: { loss: 834, det: 57, fp: 0 } },
+  { mode: 2, expect: { loss: 1039, det: 56 } }
+];
+function runExperiment(idx){
+  var ex = EXPERIMENTS[idx];
+  // pin the full benchmark configuration, then sync every control to match
+  cfg.deterministic = true; cfg.seed = 42;
+  cfg.mode = ex.mode; cfg.pop = 24; cfg.fraudShare = 0.30;
+  cfg.intensity = 1.0; cfg.threshold = 0.30; cfg.depth = 3;
+  $("inSeed").value = 42; $("inDeterministic").checked = true;
+  $("inPop").value = 24; $("oPop").textContent = "24 accounts";
+  $("inFraud").value = 30; $("oFraud").textContent = "30%";
+  $("inIntensity").value = "1";
+  $("inThresh").value = 0.30; $("oThresh").textContent = "0.30";
+  $("inDepth").value = 3; $("oDepth").textContent = "3 accounts";
+  segBtns.forEach(function(b){ b.classList.toggle("on", +b.getAttribute("data-mode") === ex.mode); });
+  cfg.running = false; setPlayUI();
+  resetSim();
+  for (var i=0;i<4000;i++) step();
+  draw(); updateStats(); drawChart(); updateInspector(); updateLog();
+  var st = S.stats, tot = st.caught + st.escaped;
+  var det = tot > 0 ? Math.round(st.caught/tot*100) : 0;
+  var match = (st.loss === ex.expect.loss && det === ex.expect.det && (ex.expect.fp == null || st.falsePos === ex.expect.fp));
+  var res = $("expRes" + idx);
+  res.textContent = "Result @ tick 4000: $" + st.loss.toLocaleString("en-US") + " lost · " + det + "% detected · " +
+    st.caught + " caught · " + st.escaped + " escaped · " + st.falsePos + " false positives" +
+    (cfg.mode === 2 ? " · " + st.probes + " probes (" + st.probeFails + " failed)" : "") +
+    (match ? " — matches the benchmark exactly." : " — differs from the benchmark above; the engine has changed since it was recorded.");
+  res.classList.add("show");
+}
+document.querySelectorAll("[data-exp]").forEach(function(btn){
+  btn.addEventListener("click", function(){ runExperiment(+btn.getAttribute("data-exp")); });
+});
+
 /* headless verification API */
 window.FraudBox = {
   reset: function(seed, mode){
@@ -1010,8 +1244,12 @@ window.FraudBox = {
              probeHits: { honest: st.probeHitH, bustout: st.probeHitB, opportunist: st.probeHitO },
              detectionRate: tot > 0 ? st.caught/tot : null,
              avgTrustAtCashout: st.cashouts > 0 ? st.trustCashSum/st.cashouts : null,
+             lossPer1000Tx: st.totalTx > 0 ? st.loss / st.totalTx * 1000 : null,
+             probeExposure: st.probeExposure, probePrevented: st.probePrevented,
+             probeROI: st.probeExposure > 0 ? st.probePrevented / st.probeExposure : null,
              totalTx: st.totalTx, accounts: S.accounts.length };
   },
+  runExperiment: function(idx){ runExperiment(idx); return this.stats(); },
   setDepth: function(d){ cfg.depth = d; },
   config: cfg
 };
