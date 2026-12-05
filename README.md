@@ -31,6 +31,22 @@ tensor-contraction joint belief inference, deterministic seeded mode with
 conditional-expectations placement, witness-seeking to falsify confident beliefs, and a
 contraction-depth slider trading belief accuracy against compute cost.
 
+## Run it
+
+Live: https://instafire.github.io/math-simulation/ — or open any HTML file locally.
+No build step, no dependencies, works offline. Keyboard: Space pause, `.` step, `R` reset.
+Deterministic mode + seed replays a run exactly, so every number above is reproducible.
+
+## How the pieces connect
+
+The Box came first: what mathematical structure makes an agent *aware of others*?
+Answer in three levels — reacts, models others, models others modeling it — with Bayesian
+beliefs as the measurable core. A deterministic discrete-logarithm paper then supplied
+four transferable techniques (tensor-contraction joint inference, conditional-expectations
+derandomization, counterexample separation, terminal-preserving compression), each mapped
+to a Box mechanism. Fraud Box re-skins the same engine as a real application: trust beliefs,
+reputation limits, bust-out fraud, and probe transactions as witness tests.
+
 ## Notes
 
 Toy models with ground truth visible — built to make the dynamics inspectable, not as
