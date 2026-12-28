@@ -523,9 +523,6 @@ function bayesUpdate(a, kind, weight){
   if (cfg.mode === 0) return; // rules mode tracks no beliefs
   var L = LIKE[kind], w = (weight == null ? 1 : weight);
   var p = a.belief;
-  var lh = Math.pow(L.h, w), lf = Math.pow(L.f, w);
-  // compressed likelihoods: blend toward 1 as weight shrinks
-  lh = 1 + (lh - 1) * 1; lf = lf;
   var num = L.h * p, den = num + L.f * (1 - p);
   if (weight != null && weight < 1){
     // odds form with exponentiated likelihood ratio
